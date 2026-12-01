@@ -4,6 +4,7 @@ import { fileURLToPath } from "url";
 import fs from "fs";
 import jsonfile from "jsonfile";
 import { glob } from "glob";
+import webpack from "webpack";
 import webpackConfigCore from "./webpack.core.config.js";
 import webpackOpsConfig from "./webpack.ops.config.js";
 import webpackHtmlConfig from "./webpack.html.config.js";
@@ -14,12 +15,13 @@ import webpackOpDependenciesConfig from "./webpack.dependencies.config.js";
 import webpackCombineConfig from "./webpack.combine.config.js";
 import webpackMinifyConfig from "./webpack.minify.config.js";
 import webpackHeadlessConfig from "./webpack.headless.config.js";
+import webpackPatchConfig from "./webpack.patch.config.js";
 import CablesWebpackHelper from "./webpack.helper.js";
 import BuildUtil from "../build_util.js";
 
 /**
  * @typedef {Object} CablesBuildOptions
- * @property {("html"|"headless")} [type="html"]
+ * @property {("html"|"headless"|"patch")} [type="html"]
  * @property {Boolean} [index=true]
  * @property {String} [jsonfilename]
  * @property {Boolean} [combinejs=true]
@@ -33,6 +35,8 @@ import BuildUtil from "../build_util.js";
  * @property {("error"|"warn"|"info"|"verbose"|"debug")} [loglevel="info"]
  * @property {(Boolean|String)} [cache=false]
  * @property {String[]} [opsDirs]
+ * @property {String[]} [providedOpsDirs]
+ * @property {Boolean} [buildable=false]
  * @property {String} [coreFile]
  * @property {String} [coreDir]
  * @property {String} [libsDir]
@@ -54,6 +58,7 @@ import BuildUtil from "../build_util.js";
  * @property {Object[]} [combine]
  * @property {Object[]} [html]
  * @property {Object[]} [headless]
+ * @property {Object[]} [patch]
  */
 
 /**
@@ -69,6 +74,7 @@ import BuildUtil from "../build_util.js";
  * @property {Object} [combine]
  * @property {Object} [html]
  * @property {Object} [headless]
+ * @property {Object} [patch]
  */
 
 /**
@@ -85,10 +91,11 @@ import BuildUtil from "../build_util.js";
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
  * @returns {Object[]}
  */
-export default (config, logger = console) =>
+export const cablesBuildConfig = (config, logger = console) =>
 {
+    if (!config.options) config.options = {};
     const options = {};
-    Object.keys(config.options || {}).forEach((key) =>
+    Object.keys(config.options).forEach((key) =>
     {
         if (key.startsWith("WEBPACK_")) return;
         const value = config.options[key];
@@ -111,10 +118,10 @@ export default (config, logger = console) =>
         "debug": (...args) => { if (logLevelIndex >= 4) baseLogger.debug(...args); }
     };
 
-    const buildType = config.options?.type || "html";
-    if (!["html", "headless"].includes(buildType)) throw new Error("unknown build type " + buildType + ", use html or headless");
+    const buildType = config.options?.type || BuildUtil.BUILD_TYPE_HTML;
+    if (!BuildUtil.BUILD_TYPES.includes(buildType)) throw new Error("unknown build type " + buildType + ", use " + BuildUtil.BUILD_TYPES.join(", "));
     // same settings as the headless export of the web export
-    if (buildType === "headless") config.options = { ...config.options, "combinejs": false, "index": false, "minify": false, "jsonfilename": "patch" };
+    if (buildType === BuildUtil.BUILD_TYPE_HEADLESS) config.options = { ...config.options, "combinejs": false, "index": false, "minify": false, "jsonfilename": "patch" };
 
     config.entry = path.resolve(config.entry);
     config.output.path = path.resolve(config.output.path);
@@ -145,12 +152,13 @@ export default (config, logger = console) =>
     }
     const patchJson = jsonfile.readFileSync(patchFile);
 
-    // buildable exports bring core, libs and corelibs in _build/ next to the patch file
     const buildableDir = path.join(path.dirname(patchFile), BuildUtil.BUILDABLE_DIR);
     const buildableDefaults = {};
     if (!config.options?.coreFile && !config.options?.coreDir && fs.existsSync(path.join(buildableDir, "cables.js"))) buildableDefaults.coreFile = path.join(buildableDir, "cables.js");
     if (!config.options?.libsDir && fs.existsSync(path.join(buildableDir, "libs"))) buildableDefaults.libsDir = path.join(buildableDir, "libs");
     if (!config.options?.corelibsDir && fs.existsSync(path.join(buildableDir, "corelibs"))) buildableDefaults.corelibsDir = path.join(buildableDir, "corelibs");
+    const buildableOpsDir = path.join(buildableDir, "ops");
+    if (fs.existsSync(buildableOpsDir)) buildableDefaults.opsDirs = (config.options?.opsDirs || []).concat(buildableOpsDir);
     config.options = { ...config.options, ...buildableDefaults };
 
     // build steps read files written by earlier steps from the output folder, leftovers of earlier builds can break this
@@ -171,6 +179,17 @@ export default (config, logger = console) =>
     CablesWebpackHelper.collectOps(config, patchJson);
     CablesWebpackHelper.prepareAssets(config, patchJson);
     CablesWebpackHelper.prepareOpIds(config, patchJson);
+
+    if (buildType === BuildUtil.BUILD_TYPE_PATCH)
+    {
+        const patchConfigs = [
+            webpackAssetsConfig(config, patchJson, logger),
+            webpackPatchFilesConfig(config, patchJson, logger),
+            webpackPatchConfig(config, patchJson, logger)
+        ];
+        patchConfigs.forEach((buildConfig) => { if (!buildConfig.hasOwnProperty("stats")) buildConfig.stats = statsPresets[logLevel]; });
+        return patchConfigs;
+    }
 
     const coreConfig = webpackConfigCore(config, patchJson, logger);
     const opsConfig = webpackOpsConfig(config, patchJson, logger);
@@ -201,7 +220,7 @@ export default (config, logger = console) =>
         minifyConfig,
         htmlConfig
     ];
-    if (buildType === "headless") buildConfigs.push(webpackHeadlessConfig(config, patchJson, logger));
+    if (buildType === BuildUtil.BUILD_TYPE_HEADLESS) buildConfigs.push(webpackHeadlessConfig(config, patchJson, logger));
     // op code and subpatch attachments depend on the options and the op names, a change of these invalidates the cache
     const cacheVersion = crypto.createHash("md5").update(JSON.stringify({ "options": config.options || {}, "ops": CablesWebpackHelper.getOpLookupIds() })).digest("hex");
     buildConfigs.forEach((buildConfig) =>
@@ -221,3 +240,30 @@ export default (config, logger = console) =>
     return buildConfigs;
 
 };
+
+/**
+ *
+ * @param {CablesWebpackConfig} config
+ * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
+ * @returns {Promise<void>}
+ */
+export function build(config, logger = console)
+{
+    return new Promise((resolve, reject) =>
+    {
+        const compiler = webpack(cablesBuildConfig(config, logger));
+        compiler.run((err, stats) =>
+        {
+            compiler.close(() =>
+            {
+                if (err) return reject(err);
+                if (stats && stats.hasErrors())
+                {
+                    const errors = stats.toJson({ "all": false, "errors": true, "children": true }).children?.flatMap((child) => { return child.errors || []; });
+                    return reject(new Error(errors?.map((e) => { return e.message; }).join("\n")));
+                }
+                resolve();
+            });
+        });
+    });
+}

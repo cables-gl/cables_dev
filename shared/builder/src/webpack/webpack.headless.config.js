@@ -53,7 +53,7 @@ export default (config, patchJson, logger = console) =>
     const npmDependencies = buildUtil.getNpmDependencies(opDocs);
     const files = {
         "package.json": buildUtil.getHeadlessPackageJson(name, "0.0." + (patchJson.exports || 0), npmDependencies, jsPath + CablesWebpackHelper.getJsonFileName(config), manifestLibs),
-        "run.js": fs.readFileSync(path.join(__dirname, "../headless/run.js"), "utf8")
+        "run.js": fs.readFileSync(path.join(__dirname, "..", "..", BuildUtil.HEADLESS_RUNNER), "utf8")
     };
 
     let plugins = [

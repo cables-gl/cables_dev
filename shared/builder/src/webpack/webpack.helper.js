@@ -77,7 +77,10 @@ class CablesWebpackHelper
                 return;
             }
             const dirName = path.basename(dir);
-            if (dirName.startsWith("Ops.") && entries.some((entry) => { return entry.isFile() && entry.name === dirName + ".json"; }))
+            const isOpDir = dirName.startsWith("Ops.")
+                && entries.some((entry) => { return entry.isFile() && entry.name === dirName + ".json"; })
+                && entries.some((entry) => { return entry.isFile() && entry.name === dirName + ".js"; });
+            if (isOpDir)
             {
                 if (!opDirsByName.hasOwnProperty(dirName)) opDirsByName[dirName] = dir;
                 return;
@@ -120,6 +123,7 @@ class CablesWebpackHelper
 
         /** @type {{name: String, id: String, dir: String}[]} */
         const ops = [];
+
         /** @type {String[]} */
         const missing = [];
         const addOps = (patch) =>
@@ -275,19 +279,23 @@ class CablesWebpackHelper
 
         /** @type {Object<String, String>} */
         const replacements = {};
+
         /** @type {{from: String, to: String}[]} */
         const files = [];
+
         /** @type {String[]} */
         const warnings = [];
+
         /** @type {String[]} */
         const names = [];
 
         const projectDir = path.resolve(path.dirname(config.entry));
         const libraryDir = config.options?.assetLibraryDir ? path.resolve(config.options.assetLibraryDir) : path.join(sourceDir, "library");
+        const keepPaths = config.options?.type === BuildUtil.BUILD_TYPE_PATCH;
+
         /** @type {Object<String, String>} */
         const namesBySource = {};
 
-        // projects that are not exports (e.g. from cables standalone) use paths relative to the project, absolute paths or file urls
         const getLocalFile = (value) =>
         {
             if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value) && !value.startsWith("file:")) return null;
@@ -314,12 +322,12 @@ class CablesWebpackHelper
             if (asset && asset.file.startsWith("library/"))
             {
                 source = path.join(libraryDir, asset.file.substring("library/".length));
-                name = asset.name;
+                name = keepPaths ? asset.file : asset.name;
             }
             else if (asset && fs.existsSync(path.join(sourceDir, asset.file)))
             {
                 source = path.join(sourceDir, asset.file);
-                name = asset.name;
+                name = keepPaths ? asset.file : asset.name;
             }
             else
             {
@@ -328,8 +336,9 @@ class CablesWebpackHelper
                 {
                     const relative = path.relative(projectDir, source);
                     const inProject = !relative.startsWith("..") && !path.isAbsolute(relative);
-                    name = (inProject ? relative : path.basename(source)).split(path.sep).join("_");
+                    name = (inProject ? relative : path.basename(source)).split(path.sep).join(keepPaths ? "/" : "_");
                     if (inProject && name.startsWith("assets_")) name = name.substring("assets_".length);
+                    if (inProject && name.startsWith("assets/")) name = name.substring("assets/".length);
                 }
             }
 
@@ -397,7 +406,6 @@ class CablesWebpackHelper
     {
         return this._assets.warnings;
     }
-
 
     /**
      * @param {import("./webpack.config").CablesWebpackConfig} config
@@ -486,7 +494,6 @@ class CablesWebpackHelper
     {
         return this._opLookUp.ids[opId];
     }
-
 
     /**
      * copy of the patch with the objName of every op set from its opId,

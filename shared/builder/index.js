@@ -1,3 +1,15 @@
 import BuildUtil from "./src/build_util.js";
 
-export { BuildUtil };
+/**
+ *
+ * @param {import("./src/webpack/webpack.config.js").CablesWebpackConfig} config
+ * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
+ * @returns {Promise<void>}
+ */
+async function build(config, logger = console)
+{
+    const webpackConfig = await import("./src/webpack/webpack.config.js");
+    return webpackConfig.build(config, logger);
+}
+
+export { BuildUtil, build };

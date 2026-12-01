@@ -26,7 +26,7 @@ export class CablesHeadlessRunner
         this.#packageJson = JSON.parse(fs.readFileSync(this.#packageFile, "utf8"));
         const baseDir = path.dirname(this.#packageFile);
         this.#patchFile = path.join(baseDir, this.#packageJson.cables.patch);
-        const jsDir = path.dirname(this.#patchFile);
+        const jsDir = this.#packageJson.cables.js ? path.join(baseDir, this.#packageJson.cables.js) : path.dirname(this.#patchFile);
         this.#opsFile = path.join(jsDir, this.#OPS_JS_LOCATION);
         this.#cablesFile = path.join(jsDir, this.#CABLES_JS_LOCATION);
     }

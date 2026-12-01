@@ -3,6 +3,7 @@ import path from "path";
 import { glob } from "glob";
 import webpack from "webpack";
 import CablesWebpackHelper from "./webpack.helper.js";
+import BuildUtil from "../build_util.js";
 
 /**
  * @param {import("./webpack.config").CablesWebpackConfig} config
@@ -30,10 +31,10 @@ export default (config, patchJson, logger = console) =>
     {
         const usedSources = patterns.map((pattern) => { return pattern.from; });
         const usedNames = patterns.map((pattern) => { return pattern.to; });
-        const allFiles = glob.sync(path.join(sourceDir, "**", "*"), { "nodir": true, "windowsPathsNoEscape": true, "ignore": path.join(sourceDir, "library", "**") });
+        const allFiles = glob.sync(path.join(sourceDir, "**", "*"), { "nodir": true, "windowsPathsNoEscape": true, "ignore": [path.join(sourceDir, "library", "**"), path.join(sourceDir, "**", "_exports", "**")] });
         allFiles.forEach((file) =>
         {
-            const name = path.relative(sourceDir, file).split(path.sep).join("_");
+            const name = path.relative(sourceDir, file).split(path.sep).join(config.options?.type === BuildUtil.BUILD_TYPE_PATCH ? "/" : "_");
             if (usedSources.includes(file) || usedNames.includes(name)) return;
             usedNames.push(name);
             patterns.push({ "from": file, "to": name });
@@ -46,19 +47,18 @@ export default (config, patchJson, logger = console) =>
     {
         fs.mkdirSync(targetDir, { "recursive": true });
 
-        // copy directly instead of emitting through webpack, assets can be hundreds of MB
         plugins.push(
             {
                 "apply": function (compiler)
                 {
-                    compiler.hooks.afterEmit.tapPromise("CablesWebpackCopyAssets", async () =>
+                    compiler.hooks.afterEmit.tap("CablesWebpackCopyAssets", () =>
                     {
-                        await Promise.all(patterns.map(async (pattern) =>
+                        patterns.forEach((pattern) =>
                         {
                             const target = path.join(targetDir, pattern.to);
-                            await fs.promises.mkdir(path.dirname(target), { "recursive": true });
-                            await fs.promises.copyFile(pattern.from, target);
-                        }));
+                            fs.mkdirSync(path.dirname(target), { "recursive": true });
+                            fs.copyFileSync(pattern.from, target);
+                        });
                         logger.info("copied " + patterns.length + " assets");
                     });
                 }
@@ -82,6 +82,10 @@ export default (config, patchJson, logger = console) =>
         });
     }
 
+    // remove empty assets folder
+    let outputPath = path.resolve(config.output.path);
+    if (patterns.length > 0) outputPath = targetDir;
+
     let buildConfig = {
         "name": "assets",
         "performance": {
@@ -91,7 +95,7 @@ export default (config, patchJson, logger = console) =>
         "entry": patchFile,
         "plugins": plugins,
         "output": {
-            "path": targetDir
+            "path": outputPath
         },
         "optimization": {
             "minimize": minify

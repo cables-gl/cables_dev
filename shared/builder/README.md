@@ -16,23 +16,43 @@ into a html website with webpack, like the "html" export on [cables.gl](https://
 
 ## Usage
 
-Install it next to webpack in your project:
+Export your patch as a buildable patch export using [cables-cli](https://github.com/cables-gl/cables-cli), the "Buildable" option
+in the export tab on [cables.gl](https://cables.gl) or "Export buildable patch" in cables standalone:
 
 ```
-npm install --save-dev @cables/builder webpack webpack-cli
+cables export -t patch --buildable -d ./export -p PATCHID
 ```
 
-Create a `webpack.config.js`:
+The export contains `build/` with the core, the core and extension ops (`build/ops/`), libs and corelibs of the patch,
+a copy of the builder in `build/builder/` as well as a `package.json` and `webpack.config.js` to build it into `build/dist`.
+Everything outside of `build/` is a normal patch export, the patch's own ops stay in `ops/`:
+
+```
+cd export/build
+npm install
+npm run build            # html export
+npm run build:headless   # headless export to run with node, see type below
+```
+
+Every export brings the builder it was made with, so it builds the same way later on. `package.json` lists the
+dependencies of the builder (webpack and its plugins), they are installed from npm.
+
+Build options can be set from the command line with webpack's `--env`, e.g. `npm run build -- --env minify=false --env flat`.
+
+### Own configs
+
+To use the builder in your own project, copy `build/builder/` of an export (or this folder) into it, install the
+dependencies from its `package.json` and import it in your `webpack.config.js`:
 
 ```js
-import cablesBuildConfig from "@cables/builder/webpack";
+import { cablesBuildConfig } from "./builder/src/webpack/webpack.config.js";
 
 export default () => {
     return cablesBuildConfig({
         mode: "production",
         entry: "./export", // folder containing one .cables file, or directly point to the .cables file
         output: {
-            path: "./build",
+            path: "./dist",
         },
         options: {
             minify: true,
@@ -42,26 +62,9 @@ export default () => {
 };
 ```
 
-Then run `npx webpack`.
-
-The ops used in the patch have to be in the `ops/` folder next to the `.cables` file. see below for other options.
-You can export you patch for building using [cables-cli](https://github.com/cables-gl/cables-cli), or check the "Buildable" option
-in the export tab on [cables.gl](https://cables.gl):
-
-```
-cables export -t patch --buildable -d ./export -p PATCHID
-```
-
-The export will contain `_build/` with the core, libs and corelibs of the patch as well as a `package.json` and `webpack.config.js` to build it into `_build/dist`:
-
-```
-cd export/_build
-npm install
-npm run build            # html export
-npm run build:headless   # headless export to run with node, see type below
-```
-
-Build options can be set from the command line with webpack's `--env`, e.g. `npm run build -- --env minify=false --env flat`.
+Then run `npx webpack`. The ops used in the patch have to be in the `ops/` folder next to the `.cables` file or in `options.opsDirs`,
+see below for other options. To build from code without webpack-cli, `build(config, logger)` of `builder/index.js` runs the
+build with the webpack the builder uses.
 
 ### Config
 
@@ -94,10 +97,10 @@ cablesBuildConfig({
 
         // code lookup
         opsDirs: [], // additional op directories
-        coreFile: "_build/cables.js",
+        coreFile: "build/cables.js",
         coreDir: undefined, // local dir of the cables repository to build core and corelibs from
-        libsDir: "_build/libs", // folder with the libs ops are using
-        corelibsDir: "_build/corelibs", // folder with corelibs (<name>.js)
+        libsDir: "build/libs", // folder with the libs ops are using
+        corelibsDir: "build/corelibs", // folder with corelibs (<name>.js)
         assetLibraryDir: undefined, // folder of the asset library
         devDir: undefined, // checkout of cables_dev
     },

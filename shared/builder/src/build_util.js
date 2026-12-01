@@ -8,7 +8,15 @@ export default class BuildUtil
 {
     static SUBPATCH_ATTACHMENT_NAME = "att_subpatch_json";
     static SUBPATCH_ATTACHMENT_PORTS = "att_ports.json";
-    static BUILDABLE_DIR = "_build";
+    static BUILDABLE_DIR = "build";
+    static BUILDER_DIR = "builder";
+    static BUILDER_FILES = ["package.json", "index.js", "src", "views"];
+    static BUILDABLE_WEBPACK_CONFIG_TEMPLATE = "views/webpack_config_template.js";
+    static HEADLESS_RUNNER = "src/headless/run.js";
+    static BUILD_TYPE_HTML = "html";
+    static BUILD_TYPE_HEADLESS = "headless";
+    static BUILD_TYPE_PATCH = "patch";
+    static BUILD_TYPES = [BuildUtil.BUILD_TYPE_HTML, BuildUtil.BUILD_TYPE_HEADLESS, BuildUtil.BUILD_TYPE_PATCH];
 
     /**
      * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
@@ -28,9 +36,6 @@ export default class BuildUtil
     }
 
     /**
-     * reduces a patch to what is needed to run it in an export, ops with an objName lose their opId
-     * the objName of every op has to be set from its opId before, names stored in a patch can be outdated
-     * the readable part has to be changed together with makeReadable in SharedProjectsUtil of shared/api
      *
      * @param {Object} p
      * @param {String[]} [keepAlso]
@@ -709,7 +714,7 @@ export default class BuildUtil
                 "build:headless": "webpack --env type=headless"
             },
             "devDependencies": {
-                "@cables/builder": "^" + builderPackage.version,
+                ...builderPackage.dependencies,
                 "webpack": builderPackage.devDependencies.webpack,
                 "webpack-cli": builderPackage.devDependencies["webpack-cli"]
             }
@@ -741,7 +746,6 @@ export default class BuildUtil
     }
 
     /**
-     * package.json of headless exports, run.js loads the patch and libs listed in "cables"
      *
      * @param {String} name
      * @param {String} version
@@ -753,6 +757,10 @@ export default class BuildUtil
      */
     getHeadlessPackageJson(name, version, npmDependencies, patchFile, libs, polyfills = [])
     {
+        let jsDir = ".";
+        const lastSlash = patchFile.lastIndexOf("/");
+        if (lastSlash >= 0) jsDir = patchFile.substring(0, lastSlash);
+
         const packageJson = {
             "name": name,
             "version": version,
@@ -765,6 +773,7 @@ export default class BuildUtil
             "dependencies": npmDependencies,
             "cables": {
                 "patch": patchFile,
+                "js": jsDir,
                 "libs": libs,
                 "polyfills": polyfills
             }

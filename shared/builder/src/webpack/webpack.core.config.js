@@ -35,10 +35,10 @@ export default (config, patchJson, logger = console) =>
             {
                 "apply": function (compiler)
                 {
-                    compiler.hooks.afterEmit.tapPromise("CablesWebpackCopyCore", async () =>
+                    compiler.hooks.afterEmit.tap("CablesWebpackCopyCore", () =>
                     {
-                        await fs.promises.copyFile(coreFile, path.join(targetDir, "cables.js"));
-                        if (copySourceMap) await fs.promises.copyFile(mapFile, path.join(targetDir, "cables.js.map"));
+                        fs.copyFileSync(coreFile, path.join(targetDir, "cables.js"));
+                        if (copySourceMap) fs.copyFileSync(mapFile, path.join(targetDir, "cables.js.map"));
                     });
                 }
             },

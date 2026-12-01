@@ -259,9 +259,18 @@ export default class SharedExportService extends SharedUtil
         });
     }
 
+    /**
+     * @param {Project} project
+     * @returns {String}
+     */
+    getZipFileName(project)
+    {
+        return this._projectsUtil.getExportFileName(project, this.getName());
+    }
+
     createZip(project, files, callbackFinished)
     {
-        let zipFileName = this._projectsUtil.getExportFileName(project, this.getName());
+        let zipFileName = this.getZipFileName(project);
         if (this.options.zipFileName) zipFileName = this.options.zipFileName;
 
         const zipPath = this._projectsUtil.getExportTargetPath(project);
@@ -1172,10 +1181,12 @@ export default class SharedExportService extends SharedUtil
         usedOps.forEach((op) =>
         {
             const opName = this._opsUtil.getOpNameById(op.opId);
-            if (includeAllOps || this._isOpCodeIncluded(opName))
+            const isOwnOp = this._isOpCodeIncluded(opName);
+            if (includeAllOps || isOwnOp || options.buildable)
             {
                 const sourceDir = this._opsUtil.getOpSourceDir(opName);
-                const targetDir = this._getOpExportSubdir(opName);
+                let targetDir = this._getOpExportSubdir(opName);
+                if (!includeAllOps && !isOwnOp) targetDir = path.join(this._buildUtil.BUILDABLE_DIR, targetDir);
                 const opFiles = this._helperUtil.getFilesRecursive(sourceDir);
                 Object.keys(opFiles).forEach((opFile) =>
                 {

@@ -1,6 +1,6 @@
 import path from "path";
 import { fileURLToPath } from "url";
-import cablesBuildConfig from "@cables/builder/webpack";
+import { cablesBuildConfig } from "./builder/src/webpack/webpack.config.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
