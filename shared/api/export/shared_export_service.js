@@ -667,6 +667,19 @@ export default class SharedExportService extends SharedUtil
                 }
             }
         }
+
+        if (this.options.rewriteAssetPorts)
+        {
+            proj.ops.forEach((op) =>
+            {
+                if (!op.portsIn) return;
+                op.portsIn.forEach((port) =>
+                {
+                    if (!Array.isArray(port.value)) return;
+                    port.value = port.value.map((value) => { return replacements.hasOwnProperty(value) ? replacements[value] : value; });
+                });
+            });
+        }
         return replacements;
     }
 

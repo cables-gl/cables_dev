@@ -42,7 +42,8 @@ export default (config, patchJson, logger = console) =>
                             if (!op.portsIn) return;
                             op.portsIn.forEach((port) =>
                             {
-                                if (port.display === "file" && replacements.hasOwnProperty(port.value)) port.value = replacements[port.value];
+                                if (Array.isArray(port.value)) port.value = port.value.map((value) => { return replacements.hasOwnProperty(value) ? replacements[value] : value; });
+                                else if (port.display === "file" && replacements.hasOwnProperty(port.value)) port.value = replacements[port.value];
                             });
                         });
                         exportable = JSON.stringify(exportable, null, minify ? 0 : 4);
