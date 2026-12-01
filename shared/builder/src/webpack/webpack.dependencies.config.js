@@ -1,13 +1,9 @@
-import { createRequire } from "module";
 import path from "path";
 import jsonfile from "jsonfile";
 import fs from "fs";
 import TerserPlugin from "terser-webpack-plugin";
 import CablesWebpackHelper from "./webpack.helper.js";
 
-
-// loaders are resolved from this package, not from the folder webpack runs in
-const loaderPath = createRequire(import.meta.url).resolve;
 /**
  * @param {import("./webpack.config").CablesWebpackConfig} config
  * @param {Object} patchJson
@@ -190,15 +186,15 @@ export default (config, patchJson, logger = null) =>
             "rules": [
                 {
                     "test": /\.frag/,
-                    "use": loaderPath("raw-loader")
+                    "type": "asset/source"
                 },
                 {
                     "test": /\.vert/,
-                    "use": loaderPath("raw-loader")
+                    "type": "asset/source"
                 },
                 {
                     "test": /\.wgsl/,
-                    "use": loaderPath("raw-loader")
+                    "type": "asset/source"
                 },
                 {
                     "test": /\.cables/,

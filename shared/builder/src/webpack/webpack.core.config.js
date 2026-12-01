@@ -1,12 +1,8 @@
-import { createRequire } from "module";
 import path from "path";
 import fs from "fs";
 import webpack from "webpack";
 import CablesWebpackHelper from "./webpack.helper.js";
 
-
-// loaders are resolved from this package, not from the folder webpack runs in
-const loaderPath = createRequire(import.meta.url).resolve;
 /**
  * @param {import("./webpack.config").CablesWebpackConfig} config
  * @param {Object} patchJson
@@ -115,15 +111,15 @@ export default (config, patchJson, logger = console) =>
                 { "sideEffects": false },
                 {
                     "test": /\.frag/,
-                    "use": loaderPath("raw-loader")
+                    "type": "asset/source"
                 },
                 {
                     "test": /\.vert/,
-                    "use": loaderPath("raw-loader")
+                    "type": "asset/source"
                 },
                 {
                     "test": /\.wgsl/,
-                    "use": loaderPath("raw-loader")
+                    "type": "asset/source"
                 },
                 {
                     "test": /\.cables/,

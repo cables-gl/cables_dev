@@ -5,9 +5,8 @@ import path from "path";
 import fs from "fs";
 import CablesWebpackHelper from "./webpack.helper.js";
 
-
-// loaders are resolved from this package, not from the folder webpack runs in
 const loaderPath = createRequire(import.meta.url).resolve;
+
 /**
  * @param {import("./webpack.config").CablesWebpackConfig} config
  * @param {Object} patchJson

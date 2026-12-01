@@ -1,6 +1,5 @@
 import fs from "fs";
 import path from "path";
-import { glob } from "glob";
 import webpack from "webpack";
 import CablesWebpackHelper from "./webpack.helper.js";
 import BuildUtil from "../build_util.js";
@@ -31,7 +30,18 @@ export default (config, patchJson, logger = console) =>
     {
         const usedSources = patterns.map((pattern) => { return pattern.from; });
         const usedNames = patterns.map((pattern) => { return pattern.to; });
-        const allFiles = glob.sync(path.join(sourceDir, "**", "*"), { "nodir": true, "windowsPathsNoEscape": true, "ignore": [path.join(sourceDir, "library", "**"), path.join(sourceDir, "**", "_exports", "**")] });
+        const relativeFiles = fs.readdirSync(sourceDir, { "recursive": true });
+        const allFiles = [];
+        relativeFiles.forEach((relativeFile) =>
+        {
+            const parts = relativeFile.split(path.sep);
+            if (parts[0] === "library") return;
+            if (parts.includes("_exports")) return;
+            if (parts.some((part) => { return part.startsWith("."); })) return;
+
+            const file = path.join(sourceDir, relativeFile);
+            if (fs.statSync(file).isFile()) allFiles.push(file);
+        });
         allFiles.forEach((file) =>
         {
             const name = path.relative(sourceDir, file).split(path.sep).join(config.options?.type === BuildUtil.BUILD_TYPE_PATCH ? "/" : "_");

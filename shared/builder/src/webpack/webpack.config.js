@@ -3,7 +3,6 @@ import crypto from "crypto";
 import { fileURLToPath } from "url";
 import fs from "fs";
 import jsonfile from "jsonfile";
-import { glob } from "glob";
 import webpack from "webpack";
 import webpackConfigCore from "./webpack.core.config.js";
 import webpackOpsConfig from "./webpack.ops.config.js";
@@ -129,8 +128,11 @@ export const cablesBuildConfig = (config, logger = console) =>
     const isDir = fs.lstatSync(config.entry).isDirectory();
     if (isDir)
     {
-        const projectFileGlop = path.join(config.entry, "./*.cables");
-        const projectFiles = glob.sync(projectFileGlop, { "windowsPathsNoEscape": true });
+        const projectFiles = [];
+        fs.readdirSync(config.entry).forEach((file) =>
+        {
+            if (file.endsWith(".cables")) projectFiles.push(path.join(config.entry, file));
+        });
         if (!projectFiles.length)
         {
             throw new Error("no projectfile found in " + config.entry);
@@ -175,6 +177,7 @@ export const cablesBuildConfig = (config, logger = console) =>
             logger.warn("output folder " + outputDir + " is not empty, files of earlier builds can break the build, use an empty folder or the clean option");
         }
     }
+    fs.mkdirSync(outputDir, { "recursive": true });
 
     CablesWebpackHelper.collectOps(config, patchJson);
     CablesWebpackHelper.prepareAssets(config, patchJson);
