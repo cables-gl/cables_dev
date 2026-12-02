@@ -28,7 +28,7 @@ export default (/** @type Object<String,String> */ env = {}) =>
 
     return cablesBuildConfig({
         "entry": path.join(__dirname, ".."),
-        "output": { "path": path.join(__dirname, "export", options.type) },
+        "output": { "path": options.output ? path.resolve(options.output) : path.join(__dirname, "export", options.type) },
         "options": options
     });
 };
