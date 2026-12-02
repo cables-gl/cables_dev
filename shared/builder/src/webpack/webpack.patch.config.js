@@ -201,9 +201,23 @@ function writeBuildable(config, targetDir, projectName, exportNumber, buildUtil,
     fs.writeFileSync(path.join(buildDir, "package.json"), buildUtil.getBuildablePackageJson(packageName, version));
     const builderDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
     fs.copyFileSync(path.join(builderDir, BuildUtil.BUILDABLE_WEBPACK_CONFIG_TEMPLATE), path.join(buildDir, "webpack.config.js"));
-    for (const builderFile of BuildUtil.BUILDER_FILES)
+    const pendingBuilderFiles = [];
+    BuildUtil.BUILDER_FILES.forEach((builderFile) =>
     {
-        fs.cpSync(path.join(builderDir, builderFile), path.join(buildDir, BuildUtil.BUILDER_DIR, builderFile), { "recursive": true });
+        pendingBuilderFiles.push(builderFile);
+    });
+    while (pendingBuilderFiles.length > 0)
+    {
+        const builderFile = pendingBuilderFiles.pop();
+        const source = path.join(builderDir, builderFile);
+        if (fs.statSync(source).isDirectory())
+        {
+            fs.readdirSync(source).forEach((name) => { pendingBuilderFiles.push(path.join(builderFile, name)); });
+            continue;
+        }
+        const target = path.join(buildDir, BuildUtil.BUILDER_DIR, builderFile);
+        fs.mkdirSync(path.dirname(target), { "recursive": true });
+        fs.copyFileSync(source, target);
     }
     logger.info("added " + BuildUtil.BUILDABLE_DIR + "/ with " + libs.length + " libs and " + coreLibs.length + " corelibs");
 }
@@ -212,18 +226,29 @@ function writeBuildable(config, targetDir, projectName, exportNumber, buildUtil,
  * @param {{name: String, dir: String}[]} ops
  * @param {String} opsDir
  * @param {BuildUtil} buildUtil
- * @param {Object<String, String>} replacements asset paths in subpatch attachments
+ * @param {Object<String, String>} replacements
  */
 function copyOps(ops, opsDir, buildUtil, replacements)
 {
     for (const op of ops)
     {
         const opTargetDir = path.join(opsDir, op.name);
-        // npm dependencies of ops are installed per platform, they are in the op json
-        fs.cpSync(op.dir, opTargetDir, {
-            "recursive": true,
-            "filter": (source) => { return path.basename(source) !== "node_modules"; }
-        });
+        const opFiles = [op.dir];
+        for (let i = 0; i < opFiles.length; i++)
+        {
+            const source = opFiles[i];
+            if (fs.statSync(source).isDirectory())
+            {
+                fs.readdirSync(source).forEach((name) =>
+                {
+                    if (name !== "node_modules") opFiles.push(path.join(source, name));
+                });
+                continue;
+            }
+            const target = path.join(opTargetDir, path.relative(op.dir, source));
+            fs.mkdirSync(path.dirname(target), { "recursive": true });
+            fs.copyFileSync(source, target);
+        }
         const subPatchFiles = [BuildUtil.SUBPATCH_ATTACHMENT_NAME, BuildUtil.SUBPATCH_ATTACHMENT_PORTS];
         for (const subPatchFile of subPatchFiles)
         {

@@ -160,7 +160,7 @@ export const cablesBuildConfig = (config, logger = console) =>
     if (!config.options?.libsDir && fs.existsSync(path.join(buildableDir, "libs"))) buildableDefaults.libsDir = path.join(buildableDir, "libs");
     if (!config.options?.corelibsDir && fs.existsSync(path.join(buildableDir, "corelibs"))) buildableDefaults.corelibsDir = path.join(buildableDir, "corelibs");
     const buildableOpsDir = path.join(buildableDir, "ops");
-    if (fs.existsSync(buildableOpsDir)) buildableDefaults.opsDirs = (config.options?.opsDirs || []).concat(buildableOpsDir);
+    if (!config.options?.opsDirs && fs.existsSync(buildableOpsDir)) buildableDefaults.opsDirs = [buildableOpsDir];
     config.options = { ...config.options, ...buildableDefaults };
 
     // build steps read files written by earlier steps from the output folder, leftovers of earlier builds can break this
