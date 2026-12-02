@@ -1,5 +1,5 @@
 import path from "path";
-import { BuildUtil } from "@cables/builder";
+import { BuildUtil } from "cables-shared-builder";
 import utilProvider, { UtilProvider } from "./util_provider.js";
 
 export default class SharedBuildUtil extends BuildUtil

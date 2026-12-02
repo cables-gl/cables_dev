@@ -1,5 +1,5 @@
 {
-    "name": "@cables/builder",
+    "name": "cables-shared-builder",
     "version": "0.2.0",
     "author": "undev (https://undev.studio)",
     "homepage": "https://github.com/cables-gl/cables_dev/tree/develop/shared/builder",
