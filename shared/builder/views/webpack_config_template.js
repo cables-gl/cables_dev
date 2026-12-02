@@ -4,8 +4,10 @@ import { cablesBuildConfig } from "./builder/src/webpack/webpack.config.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export default (env = {}) =>
+export default (/** @type Object<String,String> */ env = {}) =>
 {
+
+    /** @type Object<String,String|Boolean> */
     const options = {
         "type": "html", // html, patch or headless
         "minify": true,
@@ -15,9 +17,14 @@ export default (env = {}) =>
         "flat": false,
         "assets": "auto",
         "clean": true,
-        "loglevel": "info",
-        ...env
+        "loglevel": "info"
     };
+    Object.keys(env).forEach((key) =>
+    {
+        if (env[key] === "true") options[key] = true;
+        else if (env[key] === "false") options[key] = false;
+        else options[key] = env[key];
+    });
 
     return cablesBuildConfig({
         "entry": path.join(__dirname, ".."),
