@@ -201,21 +201,23 @@ function writeBuildable(config, targetDir, projectName, exportNumber, buildUtil,
     fs.writeFileSync(path.join(buildDir, "package.json"), buildUtil.getBuildablePackageJson(packageName, version));
     const builderDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
     fs.copyFileSync(path.join(builderDir, BuildUtil.BUILDABLE_WEBPACK_CONFIG_TEMPLATE), path.join(buildDir, "webpack.config.js"));
-    const pendingBuilderFiles = [];
+    const builderFiles = [];
     BuildUtil.BUILDER_FILES.forEach((builderFile) =>
     {
-        pendingBuilderFiles.push(builderFile);
+        builderFiles.push(path.join(builderDir, builderFile));
     });
-    while (pendingBuilderFiles.length > 0)
+    for (let i = 0; i < builderFiles.length; i++)
     {
-        const builderFile = pendingBuilderFiles.pop();
-        const source = path.join(builderDir, builderFile);
+        const source = builderFiles[i];
         if (fs.statSync(source).isDirectory())
         {
-            fs.readdirSync(source).forEach((name) => { pendingBuilderFiles.push(path.join(builderFile, name)); });
+            fs.readdirSync(source).forEach((name) =>
+            {
+                builderFiles.push(path.join(source, name));
+            });
             continue;
         }
-        const target = path.join(buildDir, BuildUtil.BUILDER_DIR, builderFile);
+        const target = path.join(buildDir, BuildUtil.BUILDER_DIR, path.relative(builderDir, source));
         fs.mkdirSync(path.dirname(target), { "recursive": true });
         fs.copyFileSync(source, target);
     }
