@@ -161,12 +161,12 @@ export default class SharedProjectsUtil extends SharedUtil
      * reduces the object to information that can be sent "over the wire", removes
      * private information, will add isExample and opExampleFor
      * information for projects that are marked as an example for ops
-     * has to be changed together with makeExportable in BuildUtil of @cables/builder
+     * has to be changed together with makeExportable in BuildUtil
      **
-     * @param ps project or array of projects
-     * @param keepOps do not remove ops from the project (e.g. in export)
+     * @param ps
+     * @param keepOps
      * @param allowEdit
-     * @returns {({}|*[]|*)} project or array of projects
+     * @returns {({}|*[]|*)}
      */
     makeReadable(ps, keepOps = false, allowEdit = false)
     {
