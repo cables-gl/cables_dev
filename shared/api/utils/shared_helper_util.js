@@ -423,6 +423,20 @@ export default class SharedHelperUtil extends SharedUtil
         return conversion;
     }
 
+    /**
+     *
+     * @param {String} baseDir
+     * @param {String} targetPath
+     * @returns {Boolean}
+     */
+    isPathInside(baseDir, targetPath)
+    {
+        if (!baseDir || !targetPath) return false;
+        const relative = path.relative(path.resolve(baseDir), path.resolve(targetPath));
+        if (path.isAbsolute(relative)) return false;
+        return relative !== ".." && !relative.startsWith(".." + path.sep);
+    }
+
     generateUUID()
     {
         return uuid();

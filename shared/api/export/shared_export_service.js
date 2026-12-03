@@ -571,7 +571,12 @@ export default class SharedExportService extends SharedUtil
                     assetZipFileName = this.finalAssetPath + "lib_" + libfn.replace("/", "_");
                 }
 
-                if (fs.existsSync(pathfn))
+                if (!this._helperUtil.isPathInside(this._cables.getAssetLibraryPath(), pathfn))
+                {
+                    this.addLogError("Not allowed: " + libfn);
+                    this._log.error("asset outside of allowed folders:", pathfn);
+                }
+                else if (fs.existsSync(pathfn))
                 {
                     assetZipFileName = this.appendFile(pathfn, assetZipFileName, handleAssets);
                     this.addLog("Added library file: " + libfn, "debug");
@@ -629,7 +634,12 @@ export default class SharedExportService extends SharedUtil
 
                     try
                     {
-                        if (fs.existsSync(pathfn))
+                        if (!this._isAllowedAssetFile(pathfn, proj))
+                        {
+                            this.addLogError("Not allowed: " + filePathAndName);
+                            this._log.error("asset outside of allowed folders:", pathfn);
+                        }
+                        else if (fs.existsSync(pathfn))
                         {
                             const s = fs.statSync(pathfn);
                             if (s.isDirectory())
@@ -1299,6 +1309,11 @@ export default class SharedExportService extends SharedUtil
             if (this._libsUtil.isAssetLib(lib))
             {
                 libPath = path.join(this._cables.getPublicPath(), lib);
+                if (!this._helperUtil.isPathInside(path.join(this._cables.getPublicPath(), "assets"), libPath)) continue;
+            }
+            else if (!this._helperUtil.isPathInside(this._cables.getLibsPath(), libPath))
+            {
+                continue;
             }
             libScripts.push({
                 "name": lib,
@@ -1373,6 +1388,17 @@ export default class SharedExportService extends SharedUtil
         subDir = subDir.replace(this._cables.getOpsPath(), "");
         subDir = path.join("ops/", subDir);
         return subDir;
+    }
+
+    /**
+     *
+     * @param {String} file
+     * @param {Object} project
+     * @returns {Boolean}
+     */
+    _isAllowedAssetFile(file, project)
+    {
+        return this._helperUtil.isPathInside(this._cables.getAssetPath(), file);
     }
 
     _resolveFileName(filePathAndName, pathStr, project)

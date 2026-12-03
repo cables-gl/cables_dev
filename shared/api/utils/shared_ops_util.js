@@ -1349,6 +1349,11 @@ export default class SharedOpsUtil extends SharedUtil
                     const opNameById = this.getOpNameById(newDependency.src);
                     if (!opNameById) return false;
                 }
+                else if (newDependency.src && !newDependency.src.startsWith("http"))
+                {
+                    const opDir = this.getOpAbsolutePath(opName);
+                    if (!this._helperUtil.isPathInside(opDir, path.join(opDir, newDependency.src))) return false;
+                }
                 const oldDepIndex = deps.findIndex((d) => { return d.src === newDependency.src; });
                 if (oldDepIndex === -1)
                 {
@@ -1395,8 +1400,9 @@ export default class SharedOpsUtil extends SharedUtil
         const opDocFile = this.getOpAbsoluteJsonFilename(opName);
         if (dep.src && dep.src.startsWith("./"))
         {
-            const depFile = path.join(this.getOpAbsolutePath(opName), dep.src);
-            if (fs.existsSync(depFile)) fs.unlinkSync(depFile);
+            const opDir = this.getOpAbsolutePath(opName);
+            const depFile = path.join(opDir, dep.src);
+            if (this._helperUtil.isPathInside(opDir, depFile) && fs.existsSync(depFile)) fs.unlinkSync(depFile);
         }
         try
         {
@@ -3259,7 +3265,8 @@ export default class SharedOpsUtil extends SharedUtil
             {
                 if (dependency.src && dependency.src.startsWith("./"))
                 {
-                    opDependencyFiles.push(path.join(oldPath, dependency.src));
+                    const oldFile = path.join(oldPath, dependency.src);
+                    if (this._helperUtil.isPathInside(oldPath, oldFile)) opDependencyFiles.push(oldFile);
                 }
             });
         }
@@ -4230,7 +4237,7 @@ export default class SharedOpsUtil extends SharedUtil
                 if (addOpToUrl) urlPrefix = depScript.opId ? urlPrefix += depScript.opId : urlPrefix += depScript.op;
                 if (!urlPrefix.endsWith("/")) urlPrefix += "/";
                 depScript.src = urlPrefix + src;
-                depScript.file = path.join(file, src);
+                if (this._helperUtil.isPathInside(file, path.join(file, src))) depScript.file = path.join(file, src);
             }
             depUrls.push(depScript);
         }
