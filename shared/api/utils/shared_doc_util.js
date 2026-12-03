@@ -513,7 +513,7 @@ export default class SharedDocUtil extends SharedUtil
 
             if (opId)
             {
-                delete cachedLookup.ids[opId];
+                if (cachedLookup.ids[opId] === opName) delete cachedLookup.ids[opId];
                 delete cachedLookup.names[opName];
                 changed = true;
             }
