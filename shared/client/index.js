@@ -93,7 +93,7 @@ export {
  */
 
 /**
- * @typedef {"user"|"dev"|"patch"} OpDirType
+ * @typedef {"user"|"dev"|"patch"|"exportnamespace"} OpDirType
  */
 
 /**
