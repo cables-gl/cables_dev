@@ -103,6 +103,7 @@ export {
  * @property {Number} [numUsedOps]
  * @property {Object<String,String>} [opLocations]
  * @property {Boolean} removable
+ * @property {String} [namespace]
  * @property {Boolean} [selected]
  * @property {OpDirType} type
  * @property {String[]} [opNames]
