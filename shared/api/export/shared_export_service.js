@@ -1372,7 +1372,7 @@ export default class SharedExportService extends SharedUtil
             Object.keys(replacements).forEach((key, i) =>
             {
                 if (i > 0) regEx += "|";
-                regEx += key;
+                regEx += key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
             });
             regEx += ")";
             let regExp = new RegExp(regEx, "g");

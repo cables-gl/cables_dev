@@ -181,7 +181,8 @@ export default class BuildUtil
                 typeof port.value == "string" &&
                 port.name &&
                 port.value.length &&
-                port.display === "file"
+                port.display === "file" &&
+                !port.value.startsWith("data:")
             )
             {
                 if (!port.value.toLowerCase().includes("assets/library"))
