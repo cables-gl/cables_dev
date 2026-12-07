@@ -377,7 +377,7 @@ export default class SharedOpsUtil extends SharedUtil
                     obj.changelog = obj.changelog.concat(changes);
                 }
                 obj.changelog = obj.changelog.sort((a, b) => { return a.date - b.date; });
-                this._storageUtil.writeJsonFileSync(filename, obj);
+                this._storageUtil.writeOpJsonFileSync(filename, obj);
                 this._docsUtil.updateOpDocs(opName);
             }
         }
@@ -408,7 +408,7 @@ export default class SharedOpsUtil extends SharedUtil
                     obj.credits = obj.credits.concat(changes);
                 }
                 obj.credits = obj.credits.sort((a, b) => { return a.date - b.date; });
-                this._storageUtil.writeJsonFileSync(filename, obj);
+                this._storageUtil.writeOpJsonFileSync(filename, obj);
                 this._docsUtil.updateOpDocs(opName);
             }
         }
@@ -592,7 +592,7 @@ export default class SharedOpsUtil extends SharedUtil
             {
                 opDoc.summary = summary;
                 opDoc = this._docsUtil.cleanOpDocData(opDoc);
-                this._storageUtil.writeJsonFileSync(opDocFile, opDoc);
+                this._storageUtil.writeOpJsonFileSync(opDocFile, opDoc);
                 this._docsUtil.updateOpDocs(opName);
             }
         }
@@ -1366,7 +1366,7 @@ export default class SharedOpsUtil extends SharedUtil
 
                 opDoc.dependencies = deps;
                 opDoc = this._docsUtil.cleanOpDocData(opDoc);
-                this._storageUtil.writeJsonFileSync(opDocFile, opDoc);
+                this._storageUtil.writeOpJsonFileSync(opDocFile, opDoc);
                 this._docsUtil.updateOpDocs(opName);
                 return true;
             }
@@ -1416,7 +1416,7 @@ export default class SharedOpsUtil extends SharedUtil
                     if (!(d.src === dep.src)) newDeps.push(d);
                 });
                 opDoc.dependencies = newDeps;
-                if (opDoc.dependencies) this._storageUtil.writeJsonFileSync(opDocFile, opDoc);
+                if (opDoc.dependencies) this._storageUtil.writeOpJsonFileSync(opDocFile, opDoc);
                 this._docsUtil.updateOpDocs(opName);
                 return true;
             }
@@ -1608,7 +1608,7 @@ export default class SharedOpsUtil extends SharedUtil
             if (!existsPath) mkdirp.sync(dirName);
             existsPath = fs.existsSync(dirName);
         }
-        if (existsPath && !exists) this._storageUtil.writeJsonFileSync(filename, {});
+        if (existsPath && !exists) this._storageUtil.writeOpJsonFileSync(filename, {});
         if (!existsPath) return null;
 
         return filename;
@@ -2292,7 +2292,7 @@ export default class SharedOpsUtil extends SharedUtil
 
         if (hasChanged)
         {
-            this._storageUtil.writeJsonFileSync(jsonFile, jsonData);
+            this._storageUtil.writeOpJsonFileSync(jsonFile, jsonData);
         }
         return jsonData;
     }
@@ -2713,7 +2713,7 @@ export default class SharedOpsUtil extends SharedUtil
             try
             {
                 const jsonFile = this.getOpJsonPath(opName);
-                this._storageUtil.writeJsonFileSync(jsonFile, opJson);
+                this._storageUtil.writeOpJsonFileSync(jsonFile, opJson);
             }
             catch (e)
             {
@@ -3126,7 +3126,7 @@ export default class SharedOpsUtil extends SharedUtil
         const filename = this.getOpJsonPath(opName);
         const obj = jsonfile.readFileSync(filename);
         obj.coreLibs = libNames || [];
-        this._storageUtil.writeJsonFileSync(filename, obj);
+        this._storageUtil.writeOpJsonFileSync(filename, obj);
         return obj.coreLibs;
     }
 
@@ -3243,7 +3243,7 @@ export default class SharedOpsUtil extends SharedUtil
         }
 
         delete newJson.isReleased;
-        this._storageUtil.writeJsonFileSync(newJsonFile, newJson);
+        this._storageUtil.writeOpJsonFileSync(newJsonFile, newJson);
 
         const opId = newJson.id;
 
@@ -3388,7 +3388,7 @@ export default class SharedOpsUtil extends SharedUtil
                             const obj = jsonfile.readFileSync(jsonFile);
                             obj.layout = updates.layout;
                             if (obj.layout && obj.layout.name) delete obj.layout.name;
-                            this._storageUtil.writeJsonFileSync(jsonFile, obj);
+                            this._storageUtil.writeOpJsonFileSync(jsonFile, obj);
                             result.layout = obj.layout;
                             rebuildOpDocs = true;
                             break;
@@ -3457,7 +3457,7 @@ export default class SharedOpsUtil extends SharedUtil
 
             try
             {
-                this._storageUtil.writeJsonFileSync(filename, obj);
+                this._storageUtil.writeOpJsonFileSync(filename, obj);
                 return true;
             }
             catch (_err)
@@ -3562,7 +3562,7 @@ export default class SharedOpsUtil extends SharedUtil
             result.coreLibs = newCoreLibNames;
         }
 
-        this._storageUtil.writeJsonFileSync(jsonPath, newJson);
+        this._storageUtil.writeOpJsonFileSync(jsonPath, newJson);
 
         let attProblems = null;
         if (attachments)
@@ -4051,7 +4051,7 @@ export default class SharedOpsUtil extends SharedUtil
         }
 
         const oldNameChangelog = oldName.replace(this.PREFIX_OPS, "");
-        this._storageUtil.writeJsonFileSync(newJson, newJsonData);
+        this._storageUtil.writeOpJsonFileSync(newJson, newJsonData);
 
         if (removeOld)
         {
