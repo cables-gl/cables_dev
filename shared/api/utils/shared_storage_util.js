@@ -37,8 +37,24 @@ export default class SharedStorageUtil extends SharedUtil
     writeJsonFileSync(filename, data, spaces = 4, replacer = null)
     {
         mkdirp.sync(path.dirname(filename));
+        data = this._sortKeys(data);
         const json = JSON.stringify(data, replacer, spaces) + "\n";
         return writeFileAtomic.sync(filename, json);
     }
 
+    /**
+     * @param {any} v
+     * @returns {any}
+     */
+    _sortKeys(v)
+    {
+        if (Array.isArray(v)) return v.map((e) => { return this._sortKeys(e); });
+        if (v && typeof v === "object" && v.constructor === Object)
+        {
+            const o = {};
+            for (const k of Object.keys(v).sort()) o[k] = this._sortKeys(v[k]);
+            return o;
+        }
+        return v;
+    }
 }
