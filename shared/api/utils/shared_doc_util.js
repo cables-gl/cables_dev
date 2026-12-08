@@ -25,6 +25,8 @@ export default class SharedDocUtil extends SharedUtil
         this._rebuildOpDocCache = rebuildCache;
         this.cachedOpDocs = null;
         this.cachedLookup = null;
+        this._deferCacheWrites = false;
+        this._deferredCaches = {};
 
         let watchFiles = !this._cables.getConfig().caching || this._cables.getConfig().caching.backend === "file";
         this.updateOpLookupFromFile(() =>
@@ -1064,6 +1066,8 @@ export default class SharedDocUtil extends SharedUtil
             const start = Date.now();
             let opCount = 0;
             this._rebuildOpDocCache = true;
+            this._deferCacheWrites = true;
+            this._deferredCaches = {};
 
             const coreDocs = this.getOpDocs();
             let docs = [];
@@ -1118,7 +1122,21 @@ export default class SharedDocUtil extends SharedUtil
                 const duration = (end - start);
                 this._log.info("updating", opCount, "ops took " + duration / 1000 + "s");
                 this.updateOpDocs();
-                if (cb) cb(docs);
+
+                this._deferCacheWrites = false;
+                const caches = Object.keys(this._deferredCaches);
+                let pending = caches.length;
+                if (pending === 0 && cb) cb(docs);
+                caches.forEach((cache) =>
+                {
+                    const data = this._deferredCaches[cache];
+                    delete this._deferredCaches[cache];
+                    this._writeCache(cache, data, () =>
+                    {
+                        pending--;
+                        if (pending === 0 && cb) cb(docs);
+                    });
+                });
             });
         }, 1000);
 
@@ -1262,9 +1280,16 @@ export default class SharedDocUtil extends SharedUtil
     /**
      * @param {String} cache
      * @param {Object} data
+     * @param {Function} [cb]
      */
-    _writeCache(cache, data)
+    _writeCache(cache, data, cb = null)
     {
+        if (this._deferCacheWrites)
+        {
+            this._deferredCaches[cache] = data;
+            if (cb) cb();
+            return;
+        }
         switch (cache)
         {
         case this.OP_LOOKUP_CACHE:
@@ -1274,6 +1299,7 @@ export default class SharedDocUtil extends SharedUtil
             this._storageUtil.writeJsonFileSync(this.opdocsFilename, data);
             break;
         }
+        if (cb) cb();
     }
 
     /**
