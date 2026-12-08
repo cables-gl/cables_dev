@@ -14,6 +14,8 @@ docker-compose.yml
 .mocharc.json
 .stfolder
 .stignore
+electron_ops
+cables_mcp
 
 # OS generated files #
 ######################
