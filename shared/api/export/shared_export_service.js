@@ -79,6 +79,7 @@ export default class SharedExportService extends SharedUtil
         this.options.incrementExportCount = exportOptions.hasOwnProperty("incrementExportCount") ? exportOptions.incrementExportCount : true;
 
         this.options.ignoreBackupBeforeExport = exportOptions.ignoreBackupBeforeExport || false;
+        this.options.ignoreMissingOps = exportOptions.ignoreMissingOps === true;
 
         this.options.template = "/patchview/patchview_export.html";
         this.options.coreSrcFile = "js/cables.js";
@@ -735,10 +736,17 @@ export default class SharedExportService extends SharedUtil
                     this._log.debug("Done collecting assets...", (Date.now() - this.startTimeExport) / 1000);
 
                     // check if all ops can be found to build code
-                    const opNames = usedOps.filter((op) => { return this._opsUtil.getOpNameById(op.opId) || op.objName; });
-                    const numMissingOps = usedOps.length - opNames.length;
-                    if (numMissingOps === 0)
+                    const foundOps = usedOps.filter((op) => { return this._opsUtil.getOpNameById(op.opId) || op.objName; });
+                    const numMissingOps = usedOps.length - foundOps.length;
+                    if (numMissingOps === 0 || options.ignoreMissingOps)
                     {
+                        if (numMissingOps > 0)
+                        {
+                            const missingOpIds = usedOps.filter((op) => { return !foundOps.includes(op); }).map((op) => { return op.opId; });
+                            this.addLog("missing " + numMissingOps + " ops, exported without their code: " + missingOpIds.join(", "), "warn");
+                            usedOps = foundOps;
+                        }
+
                         // build code
                         let opsCode = this._opsUtil.buildFullCode(usedOps, "none", false, false, null, true, options.minifyGlsl);
 
@@ -809,10 +817,9 @@ export default class SharedExportService extends SharedUtil
                     }
                     else
                     {
-                        let otherEnv = "https://cables.gl";
-                        if (this._cables.isLive()) otherEnv = "https://dev.cables.gl";
-                        const err2 = "missing " + numMissingOps + " ops, did you save/create them on <a href=\"" + otherEnv + "/export/" + originalProject.shortId + "\">another environment</a>?";
-                        callbackError(err2, (serviceResult) =>
+                        let missingOpsText = numMissingOps + "unknown op";
+                        if (numMissingOps > 1) missingOpsText = numMissingOps + "unknown ops";
+                        callbackError(missingOpsText, (serviceResult) =>
                         {
                             next(serviceResult.msg, serviceResult, 422);
                         });
