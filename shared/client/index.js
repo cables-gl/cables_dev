@@ -86,10 +86,10 @@ export {
 /**
  * @typedef OpDependency
  * @property {string} src
- * @property {"commonjs"|"module"|"npm"|"op"|"corelib"} type
+ * @property {"commonjs"|"module"|"npm"|"op"} type
  * @property {String} [export]
  * @property {String} [readable]
- * @property {String} opName
+ * @property {String} [opName]
  */
 
 /**
@@ -228,7 +228,6 @@ export {
  * @property {String[]} [coreLibs]
  * @property {String[]} [attachmentFiles]
  * @property {String[]} [youtubeids]
- * @property {String[]} [youtubeids]
  * @property {OpVersion[]} [versions]
  * @property {String} [summary]
  * @property {Number} [version]
@@ -240,7 +239,7 @@ export {
  * @property {Boolean} [oldVersion]
  * @property {Boolean} [allowEdit]
  * @property {Boolean} [isExtended]
- * @property {String} [hasPublicRepo=false]
+ * @property {Boolean} [hasPublicRepo=false]
  * @property {boolean} [hidden=false]
  * @property {OpCredit[]} [credits]
  * @property {Object[]} [changelog]
@@ -258,7 +257,7 @@ export {
  * @property {OpDoc} [newestVersion]
  * @property {{dir: string, type: OpDirType}} [opDir]
  * @property {String[]} tags
- * @property {"genAi"|"standalone"|"isReleased"} flags
+ * @property {("genAi"|"standalone"|"isReleased")[]} flags
  */
 
 /**
