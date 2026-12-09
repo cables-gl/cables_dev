@@ -197,7 +197,7 @@ export default class SharedDocUtil extends SharedUtil
             if (!opDoc.name || !usedOpsNames.includes(opDoc.name)) continue;
             if (opDoc.dependencies)
             {
-                const opDeps = opDoc.dependencies.filter((dep) => { return dep.type && dep.type !== "npm"; });
+                const opDeps = opDoc.dependencies.filter((dep) => { return dep.type && dep.type !== "npm" && dep.type !== "lib" && dep.type !== "corelib"; });
                 for (let j = 0; j < opDeps.length; j++)
                 {
                     const dep = opDeps[j];
@@ -213,7 +213,7 @@ export default class SharedDocUtil extends SharedUtil
                                 if (dependencyDoc && dependencyDoc.dependencies)
                                 {
                                     // do we need recursion here?!
-                                    dependencyDoc.dependencies.filter((d) => { return d.type && d.type !== "npm" && d.type !== "op"; }).forEach((opDep) =>
+                                    dependencyDoc.dependencies.filter((d) => { return d.type && d.type !== "npm" && d.type !== "op" && d.type !== "lib" && d.type !== "corelib"; }).forEach((opDep) =>
                                     {
                                         if (!projectDependencies.some((projectDependency) => { return projectDependency.src === opDep.src; }))
                                         {
