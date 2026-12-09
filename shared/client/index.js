@@ -93,6 +93,79 @@ export {
  */
 
 /**
+ * @typedef {"genAi"|"standalone"|"isReleased"} OpFlag
+ */
+
+/**
+ * @typedef OpChangelogEntry
+ * @property {String} author
+ * @property {Number} date
+ * @property {String} message
+ * @property {"new op"|"rename"|"improvement"|"feature"|"bugfix"|"deprecation"|"critical change"} [type]
+ * @property {String} [cloneOf]
+ * @property {String} [url]
+ */
+
+/**
+ * @typedef OpTodo
+ * @property {String} id
+ * @property {String} author
+ * @property {Number} date
+ * @property {String} message
+ * @property {Boolean} [deleted]
+ * @property {String} [deletedBy]
+ * @property {Number} [deletedDate]
+ */
+
+/**
+ * @typedef OpLayoutPort
+ * @property {String} name
+ * @property {Number|String} type
+ * @property {String} [subType]
+ * @property {String} [objType]
+ * @property {String} [group]
+ * @property {String} [uititle]
+ * @property {Array} [values]
+ * @property {Number} [longPort]
+ */
+
+/**
+ * @typedef OpLayout
+ * @property {OpLayoutPort[]} [portsIn]
+ * @property {OpLayoutPort[]} [portsOut]
+ */
+
+/**
+ * @typedef OpJsonDocs
+ * @property {Array<{name: String, text: String}>} [ports]
+ */
+
+/**
+ * @typedef OpJson
+ * @property {import("cables/src/core/core_op.js").OpId} id
+ * @property {String} authorName
+ * @property {Number} created
+ * @property {String} license
+ * @property {String} [summary]
+ * @property {String} [exampleProjectId]
+ * @property {Boolean} [isReleased]
+ * @property {String} [caniusequery]
+ * @property {String} [cloneOf]
+ * @property {String} [issues]
+ * @property {String[]} [youtubeids]
+ * @property {String[]} [tags]
+ * @property {OpFlag[]} [flags]
+ * @property {String[]} [libs]
+ * @property {String[]} [coreLibs]
+ * @property {OpDependency[]} [dependencies]
+ * @property {OpCredit[]} [credits]
+ * @property {OpChangelogEntry[]} [changelog]
+ * @property {OpTodo[]} [todos]
+ * @property {OpJsonDocs} [docs]
+ * @property {OpLayout} [layout]
+ */
+
+/**
  * @typedef {"user"|"dev"|"patch"|"exportnamespace"} OpDirType
  */
 
@@ -214,50 +287,35 @@ export {
  */
 
 /**
- * @typedef OpDoc
- * @property {import("cables/src/core/core_op.js").OpId} [id]
+ * @typedef OpDocInfo
  * @property {String} [name]
  * @property {String} [content]
  * @property {String} [namespace]
  * @property {String} [nameNoVersion]
  * @property {String} [shortName]
  * @property {String} [shortNameDisplay]
- * @property {String} [authorName]
- * @property {String} [exampleProjectId]
- * @property {String[]} [libs]
- * @property {String[]} [coreLibs]
  * @property {String[]} [attachmentFiles]
- * @property {String[]} [youtubeids]
  * @property {OpVersion[]} [versions]
- * @property {String} [summary]
  * @property {Number} [version]
- * @property {Number} [created]
- * @property {Object} [layout]
  * @property {Boolean} [userOp]
- * @property {Boolean} [isReleased]
  * @property {Boolean} [hasExample]
  * @property {Boolean} [oldVersion]
  * @property {Boolean} [allowEdit]
  * @property {Boolean} [isExtended]
  * @property {Boolean} [hasPublicRepo=false]
- * @property {boolean} [hidden=false]
- * @property {OpCredit[]} [credits]
- * @property {Object[]} [changelog]
- * @property {Object[]} [todos]
- * @property {OpDependency[]} [dependencies]
- * @property {Object[]} [issues]
- * @property {String} [caniusequery]
- * @property {String} [cloneOf]
- * @property {string} [description]
- * @property {string} [teamName]
- * @property {string} [teamLink]
- * @property {string} [teamId]
- * @property {string} [numOps]
- * @property {array} [ops]
+ * @property {Boolean} [hidden=false]
+ * @property {String} [description]
+ * @property {String} [teamName]
+ * @property {String} [teamLink]
+ * @property {String} [teamId]
+ * @property {String} [numOps]
+ * @property {Array} [ops]
  * @property {OpDoc} [newestVersion]
- * @property {{dir: string, type: OpDirType}} [opDir]
- * @property {String[]} tags
- * @property {("genAi"|"standalone"|"isReleased")[]} flags
+ * @property {{dir: String, type: OpDirType}} [opDir]
+ */
+
+/**
+ * @typedef {OpJson & OpDocInfo} OpDoc
  */
 
 /**
