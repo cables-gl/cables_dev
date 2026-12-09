@@ -272,10 +272,16 @@ export default class SharedExportService extends SharedUtil
     createZip(project, files, callbackFinished)
     {
         let zipFileName = this.getZipFileName(project);
-        if (this.options.zipFileName) zipFileName = this.options.zipFileName;
+        if (this.options.zipFileName) zipFileName = sanitizeFileName(this.options.zipFileName) || zipFileName;
 
         const zipPath = this._projectsUtil.getExportTargetPath(project);
         const zipLocation = path.join(zipPath, zipFileName);
+        if (!this._helperUtil.isPathInside(zipPath, zipLocation))
+        {
+            this.addLog("invalid export filename: " + zipFileName, "error");
+            callbackFinished({ "error": "invalid export filename" });
+            return;
+        }
 
         mkdirp.sync(zipPath);
         this._doZip(files, zipLocation, (result) =>
