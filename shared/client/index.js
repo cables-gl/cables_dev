@@ -120,7 +120,7 @@ export {
 /**
  * @typedef OpLayoutPort
  * @property {String} name
- * @property {Number|String} type
+ * @property {Number} type
  * @property {String} [subType]
  * @property {String} [objType]
  * @property {String} [group]
