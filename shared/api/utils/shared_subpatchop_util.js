@@ -80,14 +80,20 @@ export default class SharedSubPatchOpUtil extends SharedUtil
 
         if (subPatchOps.length > 0)
         {
+            // instances of the same subpatch op have the same attachment, read and walk it once
+            const visitedOpIds = new Set();
             try
             {
                 subPatchOps.forEach((subPatchOp) =>
                 {
+                    if (visitedOpIds.has(subPatchOp.opId)) return;
+                    visitedOpIds.add(subPatchOp.opId);
+
                     if (!currentOp || (currentOp.opId !== subPatchOp.opId))
                     {
                         const attachmentOps = this._opsUtil.getSubPatchOpAttachment(this._opsUtil.getOpNameById(subPatchOp.opId));
-                        opsInSubPatch = opsInSubPatch.concat(this._getOpsUsedInSubPatch(attachmentOps, subPatchOp));
+                        const usedOps = this._getOpsUsedInSubPatch(attachmentOps, subPatchOp);
+                        for (let i = 0; i < usedOps.length; i++) opsInSubPatch.push(usedOps[i]);
                     }
                     else
                     {
@@ -100,7 +106,13 @@ export default class SharedSubPatchOpUtil extends SharedUtil
                 this._log.error(e);
             }
 
-            opsInSubPatch = opsInSubPatch.filter((obj, index) => { return opsInSubPatch.findIndex((item) => { return item.opId === obj.opId; }) === index; });
+            const seenOpIds = new Set();
+            opsInSubPatch = opsInSubPatch.filter((op) =>
+            {
+                if (seenOpIds.has(op.opId)) return false;
+                seenOpIds.add(op.opId);
+                return true;
+            });
         }
         return opsInSubPatch;
     }
