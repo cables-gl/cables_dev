@@ -2866,6 +2866,9 @@ export default class SharedOpsUtil extends SharedUtil
         return renames;
     }
 
+    /**
+     * @returns {Object<String, String|Boolean>}
+     */
     getOpRenameProblems(newName, oldName, userObj, teams = [], newOpProject = null, oldOpProject = null, opUsages = [], checkUsages = true, targetDir = null, renameAllVersions = false)
     {
         let opDocs = [];
@@ -3476,7 +3479,7 @@ export default class SharedOpsUtil extends SharedUtil
      * @param {String} opName
      * @param {User} author
      * @param {String} [code]
-     * @param {import("cables-shared-client/src/talkerapi.js").OpDoc} [opDocDefaults]
+     * @param {Partial<import("cables-shared-client/src/talkerapi.js").OpDoc>} [opDocDefaults]
      * @param {Object<String,String>} [attachments]
      * @param {String} [targetDir]
      * @param {String} [license="MIT"]
