@@ -247,12 +247,17 @@ export default class SharedHelperUtil extends SharedUtil
         return result;
     }
 
+    /**
+     * @template T
+     * @param {T} aObject
+     * @returns {T}
+     */
     copy(aObject)
     {
         // Prevent undefined objects
         // if (!aObject) return aObject;
 
-        let bObject = Array.isArray(aObject) ? [] : {};
+        let bObject = /** @type {T} */ (Array.isArray(aObject) ? [] : {});
 
         let value;
         for (const key in aObject)

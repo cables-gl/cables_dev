@@ -28,8 +28,9 @@ export {
 /**
  * @typedef ApiErrorData
  * @property {string} msg
- * @deprecated @property {string} stderr
+ * @property {string} [stderr] deprecated
  * @property {string} [opName]
+ * @property {string[]} [problems]
  */
 
 /**
@@ -90,6 +91,9 @@ export {
  * @property {String} [export]
  * @property {String} [readable]
  * @property {String} [opName]
+ * @property {String} [op]
+ * @property {Boolean} [oldVersion]
+ * @property {Partial<OpDoc> & {opId?: String}} [newestVersion]
  */
 
 /**
@@ -148,6 +152,9 @@ export {
  * @property {String} license
  * @property {String} [summary]
  * @property {String} [exampleProjectId]
+ * @property {String} [versionString]
+ * @property {String[]} [relatedops]
+ * @property {String[]} [collections]
  * @property {Boolean} [isReleased]
  * @property {String} [caniusequery]
  * @property {String} [cloneOf]
@@ -290,6 +297,7 @@ export {
  * @typedef OpDocInfo
  * @property {String} [name]
  * @property {String} [content]
+ * @property {Array} [ports] legacy port data
  * @property {String} [namespace]
  * @property {String} [nameNoVersion]
  * @property {String} [shortName]

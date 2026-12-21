@@ -8,6 +8,15 @@ import { UtilProvider } from "./util_provider.js";
 /** @typedef {import("cables-shared-client").OpDoc} OpDoc */
 
 /**
+ * @typedef {Object} OpDocsCache
+ * @property {number} generated
+ * @property {OpDoc[]} opDocs
+ * @property {{build?: String, core?: Object<String, String>, extensions?: Object<String, String>}} [signature]
+ */
+
+/** @typedef {Pick<OpDoc, "id" | "name">} OpLookupEntry */
+
+/**
  * @abstract
  */
 export default class SharedDocUtil extends SharedUtil
@@ -22,6 +31,7 @@ export default class SharedDocUtil extends SharedUtil
         this.opdocsFilename = this._cables.getOpDocsFile();
         this.opLookupFilename = this._cables.getOpLookupFile();
 
+        /** @type {boolean|string} */
         this._rebuildOpDocCache = rebuildCache;
         this.cachedOpDocs = null;
         this.cachedLookup = null;
@@ -539,7 +549,7 @@ export default class SharedDocUtil extends SharedUtil
 
     /**
      *
-     * @param {OpDoc[]} ops
+     * @param {OpLookupEntry[]} ops
      * @param {Boolean} [clearFiles]
      * @param {Boolean} [haltOnError]
      */
@@ -659,7 +669,7 @@ export default class SharedDocUtil extends SharedUtil
     buildOpDocs(opName)
     {
 
-        /** @type {OpDoc} */
+        /** @type {Partial<OpDoc>} */
         let docObj = {
             "name": opName,
             "content": ""
@@ -736,7 +746,7 @@ export default class SharedDocUtil extends SharedUtil
             return null;
         }
 
-        return docObj;
+        return /** @type {OpDoc} */ (docObj);
     }
 
     getExtensionOpDocs(extensionName, currentUser)
@@ -948,7 +958,7 @@ export default class SharedDocUtil extends SharedUtil
      */
     makeImportable(opDoc)
     {
-        if (!opDoc) return {};
+        if (!opDoc) return /** @type {OpDoc} */ ({});
         const docObj = {};
 
         docObj.summary = opDoc.summary || "";
@@ -1304,7 +1314,7 @@ export default class SharedDocUtil extends SharedUtil
 
     /**
      *
-     * @param {OpDoc[]} data
+     * @param {OpDocsCache} data
      */
     setCachedOpDocs(data)
     {
@@ -1313,7 +1323,7 @@ export default class SharedDocUtil extends SharedUtil
 
     /**
      *
-     * @returns {OpDoc[]}
+     * @returns {OpDocsCache|null}
      */
     getCachedOpDocs()
     {
