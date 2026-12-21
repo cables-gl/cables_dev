@@ -30,6 +30,7 @@
     },
     "homepage": "https://github.com/cables-gl/cables_dev#readme",
     "devDependencies": {
+        "@types/mocha": "^10.0.10",
         "concurrently": "8.2.2",
         "cross-env": "5.2.0",
         "eslint": "8.40.0",
