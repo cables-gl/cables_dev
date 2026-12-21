@@ -5,8 +5,14 @@
         "checkJs": true,
         "allowJs": true,
         "moduleResolution": "bundler",
-        "typeRoots": ["cables/node_modules/@webgpu/types", "./gen/types", "./node_modules/@types"],
-        "types": ["mocha"],
+        "typeRoots": [
+            "cables/node_modules/@webgpu/types",
+            "./gen/types",
+            "./node_modules/@types"
+        ],
+        "types": [
+            "mocha"
+        ],
         "strict": false,
         "skipLibCheck": true,
         "paths": {
@@ -14,21 +20,40 @@
             // "cables/*": ["./gen/types/cables/*"],
             // "cables-corelibs": ["./gen/types/cables/src/corelibs/index.d.ts"],
             // "cables-corelibs/*": ["./gen/types/cables/src/corelibs/*"],
-            "cables-ui": ["./gen/types/cables_ui/src/ui/*"],
+            "cables-ui": [
+                "./gen/types/cables_ui/src/ui/*"
+            ],
             // "cables-shared-api": ["./gen/types/shared/api/index.d.ts"],
             // "cables-shared-client": ["./gen/types/shared/client/index.d.ts"],
             // "cables-shared-client/*": ["./gen/types/shared/client/*"],
-
-            "cables": ["./cables/src/core/index.d.ts"],
-            "cables/*": ["./cables/*"],
-            "cables-corelibs": ["./cables/src/corelibs/index.d.ts"],
-            "cables-corelibs/*": ["./cables/src/corelibs/*"],
+            "cables": [
+                "./cables/src/core/index.d.ts"
+            ],
+            "cables/*": [
+                "./cables/*"
+            ],
+            "cables-corelibs": [
+                "./cables/src/corelibs/index.d.ts"
+            ],
+            "cables-corelibs/*": [
+                "./cables/src/corelibs/*"
+            ],
             // "cables-ui": ["./cables_ui/src/ui/*"],
-            "cables-shared-api": ["./shared/api/index.d.ts"],
-            "cables-shared-client": ["./shared/client/index.d.ts"],
-            "cables-shared-client/*": ["./shared/client/*"],
-            "cables-shared-builder": ["./shared/builder/index.js"],
-            "cables-shared-builder/webpack": ["./shared/builder/src/webpack/webpack.config.js"],
+            "cables-shared-api": [
+                "./shared/api/index.d.ts"
+            ],
+            "cables-shared-client": [
+                "./shared/client/index.d.ts"
+            ],
+            "cables-shared-client/*": [
+                "./shared/client/*"
+            ],
+            "cables-shared-builder": [
+                "./shared/builder/index.js"
+            ],
+            "cables-shared-builder/webpack": [
+                "./shared/builder/src/webpack/webpack.config.js"
+            ],
         },
     },
     "include": [
@@ -40,5 +65,6 @@
         "cables_ui/libs/ui/extendjs.d.ts",
         "cables/src/core/**/*",
         "cables/src/corelibs/**/*",
+        "cables_electron/src/**/*",
     ],
 }
