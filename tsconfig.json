@@ -53,8 +53,8 @@
             ],
             "cables-shared-builder/webpack": [
                 "./shared/builder/src/webpack/webpack.config.js"
-            ],
-        },
+            ]
+        }
     },
     "include": [
         "shared/api/**/*",
@@ -65,6 +65,6 @@
         "cables_ui/libs/ui/extendjs.d.ts",
         "cables/src/core/**/*",
         "cables/src/corelibs/**/*",
-        "cables_electron/src/**/*",
-    ],
+        "cables_electron/src/**/*"
+    ]
 }
