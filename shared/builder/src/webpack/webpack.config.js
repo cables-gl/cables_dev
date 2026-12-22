@@ -29,6 +29,7 @@ import BuildUtil from "../build_util.js";
  * @property {("auto"|"all"|"none")} [assets="auto"]
  * @property {Boolean} [minify=true]
  * @property {Boolean} [sourcemaps=false]
+ * @property {String[]} [assetFiles]
  * @property {Boolean} [minifyglsl=true]
  * @property {Boolean} [clean=false]
  * @property {Boolean} [install=true]

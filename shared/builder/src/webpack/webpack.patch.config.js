@@ -25,7 +25,7 @@ export default (config, patchJson, logger = console) =>
 
     const exportNumber = patchJson.exports || patchJson.export?.exportNumber || 0;
     const projectName = String(patchJson.name || "patch").replace(/[/\\?<>:*|"\x00-\x1f]/g, "").replace(/ /g, "_");
-    const cablesFileName = projectName + exportNumber + ".cables";
+    const cablesFileName = projectName + ".cables";
 
     const keepInExport = ["_id", "ops", "shortId", "name", "ui"];
     const exportJson = {};
@@ -89,7 +89,7 @@ export default (config, patchJson, logger = console) =>
                     logger.info("copied " + copiedOps.length + " ops");
                     if (buildable)
                     {
-                        copyOps(providedOps, path.join(targetDir, BuildUtil.BUILDABLE_DIR, "ops"), buildUtil, replacements);
+                        copyOps(providedOps, path.join(targetDir, BuildUtil.BUILDABLE_DIR, "ops"), buildUtil, replacements, "base");
                         logger.info("copied " + providedOps.length + " ops to " + BuildUtil.BUILDABLE_DIR + "/ops");
                     }
                 });
@@ -229,12 +229,19 @@ function writeBuildable(config, targetDir, projectName, exportNumber, buildUtil,
  * @param {String} opsDir
  * @param {BuildUtil} buildUtil
  * @param {Object<String, String>} replacements
+ * @param {String} [otherOpsSubdir]
  */
-function copyOps(ops, opsDir, buildUtil, replacements)
+function copyOps(ops, opsDir, buildUtil, replacements, otherOpsSubdir = "")
 {
     for (const op of ops)
     {
-        const opTargetDir = path.join(opsDir, op.name);
+        // same layout as the web export
+        const namespace = op.name.split(".").slice(0, 3).join(".");
+        let opTargetDir = path.join(opsDir, otherOpsSubdir, op.name);
+        if (op.name.startsWith("Ops.User.")) opTargetDir = path.join(opsDir, "users", op.name);
+        else if (op.name.startsWith("Ops.Patch.")) opTargetDir = path.join(opsDir, "patches", namespace, op.name);
+        else if (op.name.startsWith("Ops.Team.")) opTargetDir = path.join(opsDir, "teams", namespace, op.name);
+        else if (op.name.startsWith("Ops.Extension.")) opTargetDir = path.join(opsDir, "extensions", namespace, op.name);
         const opFiles = [op.dir];
         for (let i = 0; i < opFiles.length; i++)
         {

@@ -30,17 +30,21 @@ export default (config, patchJson, logger = console) =>
     {
         const usedSources = patterns.map((pattern) => { return pattern.from; });
         const usedNames = patterns.map((pattern) => { return pattern.to; });
-        const relativeFiles = fs.readdirSync(sourceDir, { "recursive": true });
+        let relativeFiles = config.options?.assetFiles;
+        if (!relativeFiles) relativeFiles = fs.readdirSync(sourceDir, { "recursive": true });
         const allFiles = [];
         relativeFiles.forEach((relativeFile) =>
         {
+            relativeFile = path.normalize(relativeFile);
+            if (relativeFile.startsWith("..") || path.isAbsolute(relativeFile)) return;
             const parts = relativeFile.split(path.sep);
             if (parts[0] === "library") return;
             if (parts.includes("_exports")) return;
+            if (parts.includes("_screenshots")) return;
             if (parts.some((part) => { return part.startsWith("."); })) return;
 
             const file = path.join(sourceDir, relativeFile);
-            if (fs.statSync(file).isFile()) allFiles.push(file);
+            if (fs.existsSync(file) && fs.statSync(file).isFile()) allFiles.push(file);
         });
         allFiles.forEach((file) =>
         {

@@ -71,8 +71,21 @@ export default (config, patchJson, logger = null) =>
     coreLibs = [...new Set(coreLibs)];
     if (coreLibs.length === 0) return [];
 
-    // already built corelibs are copied, like libs
-    if (corelibsDir)
+    // already built corelibs are copied, like libs, unless they need sourcemaps and the core sources are there
+    let copyCoreLibs = !!corelibsDir;
+    if (copyCoreLibs && minify && config.options?.sourcemaps)
+    {
+        try
+        {
+            CablesWebpackHelper.getCoreDir(config);
+            copyCoreLibs = false;
+        }
+        catch (e)
+        {
+            logger.info("no core sources found, corelibs are copied without sourcemaps");
+        }
+    }
+    if (copyCoreLibs)
     {
         coreLibs.forEach((namespace) =>
         {

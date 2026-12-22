@@ -4,11 +4,10 @@ const ASSET_PATH = "__CABLES_ASSET_PATH__";
 // op dependencies that are not bundled into patch.js, loaded before it
 const LIBRARIES = "__CABLES_LIBRARIES__";
 
-// the OGraf op in the patch (Ops.Team.OGraf.OGraf) implements the actions in op.ograf
+// the OGraf op in the patch (Ops.Team.OGraf.OGraf) implements the actions in patch.ograf
 class CablesGraphic extends HTMLElement
 {
     #patch = null;
-    #op = null;
     #canvas = null;
     #baseUrl = new URL(".", import.meta.url).href;
 
@@ -40,7 +39,6 @@ class CablesGraphic extends HTMLElement
             });
             this.#patch.pause();
         });
-        this.#op = this.#patch.ops.find((op) => { return op.ograf; }) || null;
         return this.#call("load", params);
     }
 
@@ -49,7 +47,6 @@ class CablesGraphic extends HTMLElement
         if (this.#patch) this.#patch.dispose();
         if (this.#canvas) this.#canvas.remove();
         this.#patch = null;
-        this.#op = null;
         this.#canvas = null;
         return { "statusCode": 200 };
     }
@@ -68,7 +65,7 @@ class CablesGraphic extends HTMLElement
 
     #call(name, params)
     {
-        const handler = this.#op && this.#op.ograf;
+        const handler = this.#patch && this.#patch.ograf;
         if (!handler || !handler[name]) return { "statusCode": 501, "statusMessage": "patch has no OGraf op" };
         return handler[name](params || {});
     }
