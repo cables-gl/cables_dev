@@ -14,13 +14,14 @@ import webpackOpDependenciesConfig from "./webpack.dependencies.config.js";
 import webpackCombineConfig from "./webpack.combine.config.js";
 import webpackMinifyConfig from "./webpack.minify.config.js";
 import webpackHeadlessConfig from "./webpack.headless.config.js";
+import webpackOgrafConfig from "./webpack.ograf.config.js";
 import webpackPatchConfig from "./webpack.patch.config.js";
 import CablesWebpackHelper from "./webpack.helper.js";
 import BuildUtil from "../build_util.js";
 
 /**
  * @typedef {Object} CablesBuildOptions
- * @property {("html"|"headless"|"patch")} [type="html"]
+ * @property {("html"|"headless"|"patch"|"ograf")} [type="html"]
  * @property {Boolean} [index=true]
  * @property {String} [jsonfilename]
  * @property {Boolean} [combinejs=true]
@@ -57,6 +58,7 @@ import BuildUtil from "../build_util.js";
  * @property {Object[]} [combine]
  * @property {Object[]} [html]
  * @property {Object[]} [headless]
+ * @property {Object[]} [ograf]
  * @property {Object[]} [patch]
  */
 
@@ -73,6 +75,7 @@ import BuildUtil from "../build_util.js";
  * @property {Object} [combine]
  * @property {Object} [html]
  * @property {Object} [headless]
+ * @property {Object} [ograf]
  * @property {Object} [patch]
  */
 
@@ -121,6 +124,7 @@ export const cablesBuildConfig = (config, logger = console) =>
     if (!BuildUtil.BUILD_TYPES.includes(buildType)) throw new Error("unknown build type " + buildType + ", use " + BuildUtil.BUILD_TYPES.join(", "));
     // same settings as the headless export of the web export
     if (buildType === BuildUtil.BUILD_TYPE_HEADLESS) config.options = { ...config.options, "combinejs": false, "index": false, "minify": false, "jsonfilename": "patch" };
+    if (buildType === BuildUtil.BUILD_TYPE_OGRAF) config.options = { ...config.options, "combinejs": true };
 
     config.entry = path.resolve(config.entry);
     config.output.path = path.resolve(config.output.path);
@@ -160,7 +164,7 @@ export const cablesBuildConfig = (config, logger = console) =>
     if (!config.options?.libsDir && fs.existsSync(path.join(buildableDir, "libs"))) buildableDefaults.libsDir = path.join(buildableDir, "libs");
     if (!config.options?.corelibsDir && fs.existsSync(path.join(buildableDir, "corelibs"))) buildableDefaults.corelibsDir = path.join(buildableDir, "corelibs");
     const buildableOpsDir = path.join(buildableDir, "ops");
-    if (!config.options?.opsDirs && fs.existsSync(buildableOpsDir)) buildableDefaults.opsDirs = [buildableOpsDir];
+    if (fs.existsSync(buildableOpsDir)) buildableDefaults.opsDirs = (config.options?.opsDirs || []).concat([buildableOpsDir]);
     config.options = { ...config.options, ...buildableDefaults };
 
     // build steps read files written by earlier steps from the output folder, leftovers of earlier builds can break this
@@ -224,6 +228,7 @@ export const cablesBuildConfig = (config, logger = console) =>
         htmlConfig
     ];
     if (buildType === BuildUtil.BUILD_TYPE_HEADLESS) buildConfigs.push(webpackHeadlessConfig(config, patchJson, logger));
+    if (buildType === BuildUtil.BUILD_TYPE_OGRAF) buildConfigs.push(webpackOgrafConfig(config, patchJson, logger));
     // op code and subpatch attachments depend on the options and the op names, a change of these invalidates the cache
     const cacheVersion = crypto.createHash("md5").update(JSON.stringify({ "options": config.options || {}, "ops": CablesWebpackHelper.getOpLookupIds() })).digest("hex");
     buildConfigs.forEach((buildConfig) =>

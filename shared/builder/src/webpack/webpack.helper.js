@@ -59,10 +59,13 @@ class CablesWebpackHelper
      */
     collectOps(config, patchJson)
     {
+        this._opLookUp = { "names": [], "ids": [] };
+        this._opDependencies = [];
+        this._coreLibs = [];
+
         const opsDirs = [path.join(path.resolve(path.dirname(config.entry)), "ops")];
         (config.options?.opsDirs || []).forEach((dir) => { opsDirs.push(path.resolve(dir)); });
 
-        // op folders are named like their op, so they can be found without reading every op json
         /** @type {Object<String, String>} */
         const opDirsByName = {};
         const findOpDirs = (dir) =>

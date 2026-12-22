@@ -125,6 +125,7 @@ export default class TalkerAPI extends Events
     static CMD_ELECTRON_EXPORT_PATCH = "exportPatch";
     static CMD_ELECTRON_EXPORT_PATCH_HTML = "exportPatchHtml";
     static ELECTRON_EXPORT_PATCH_BUILDABLE = "exportBuildablePatch";
+    static ELECTRON_EXPORT_OGRAF = "exportOgraf";
     static CMD_ELECTRON_UPLOAD_PATCH = "uploadPatchToServer";
     static CMD_ELECTRON_UPLOAD_PATCH_ASSETS = "uploadPatchAssetsToServer";
     static CMD_ELECTRON_ADD_PATCH_TO_PATCHLIST = "addPatchToPatchList";

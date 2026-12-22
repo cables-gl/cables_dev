@@ -65,7 +65,7 @@ export default class SharedHelperUtil extends SharedUtil
 
     sanitizeUsername(name)
     {
-        name = name || "";
+        if (typeof name !== "string") return "";
         name = name.toLowerCase();
         name = name.split(" ").join("_");
         name = name.replace(/\./g, "_");

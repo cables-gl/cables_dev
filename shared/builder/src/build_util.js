@@ -16,7 +16,9 @@ export default class BuildUtil
     static BUILD_TYPE_HTML = "html";
     static BUILD_TYPE_HEADLESS = "headless";
     static BUILD_TYPE_PATCH = "patch";
-    static BUILD_TYPES = [BuildUtil.BUILD_TYPE_HTML, BuildUtil.BUILD_TYPE_HEADLESS, BuildUtil.BUILD_TYPE_PATCH];
+    static BUILD_TYPE_OGRAF = "ograf";
+    static BUILD_TYPES = [BuildUtil.BUILD_TYPE_HTML, BuildUtil.BUILD_TYPE_HEADLESS, BuildUtil.BUILD_TYPE_PATCH, BuildUtil.BUILD_TYPE_OGRAF];
+    static OGRAF_TEMPLATE = "views/cables.ograf.js";
 
     /**
      * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
@@ -712,7 +714,8 @@ export default class BuildUtil
             "type": "module",
             "scripts": {
                 "build": "webpack",
-                "build:headless": "webpack --env type=headless"
+                "build:headless": "webpack --env type=headless",
+                "build:ograf": "webpack --env type=ograf"
             },
             "devDependencies": {
                 ...builderPackage.dependencies,

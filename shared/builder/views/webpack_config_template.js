@@ -7,9 +7,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export default (/** @type Object<String,String> */ env = {}) =>
 {
 
-    /** @type Object<String,String|Boolean> */
+    /** @type Object<String,String|Boolean|String[]> */
     const options = {
-        "type": "html", // html, patch or headless
+        "type": "html", // html, patch, headless or ograf
         "minify": true,
         "minifyglsl": true,
         "sourcemaps": false,
@@ -17,7 +17,8 @@ export default (/** @type Object<String,String> */ env = {}) =>
         "flat": false,
         "assets": "auto",
         "clean": true,
-        "loglevel": "info"
+        "loglevel": "info",
+        "opsDirs": []
     };
     Object.keys(env).forEach((key) =>
     {
