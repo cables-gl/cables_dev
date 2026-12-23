@@ -32,7 +32,11 @@ export default (config, patchJson, logger = console) =>
         if (!part) continue;
 
         if (part.properties) Object.assign(properties, part.properties);
-        if (part.stepCount !== undefined) stepCount = Math.max(stepCount, part.stepCount);
+        if (part.stepCount !== undefined)
+        {
+            if (stepCount === null) stepCount = part.stepCount;
+            else stepCount = Math.max(stepCount, part.stepCount);
+        }
 
         const actions = part.customActions || [];
         for (let j = 0; j < actions.length; j++)
