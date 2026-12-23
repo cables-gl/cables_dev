@@ -1,14 +1,13 @@
 const PATCH_ID = "__CABLES_PATCH_ID__";
 const PATCH_JS = "__CABLES_PATCH_JS__";
 const ASSET_PATH = "__CABLES_ASSET_PATH__";
-// op dependencies that are not bundled into patch.js, loaded before it
 const LIBRARIES = "__CABLES_LIBRARIES__";
 
-// the OGraf op in the patch (Ops.Team.OGraf.OGraf) implements the actions in patch.ograf
 class CablesGraphic extends HTMLElement
 {
     #patch = null;
     #canvas = null;
+    #op = null;
     #baseUrl = new URL(".", import.meta.url).href;
 
     async load(params)
@@ -32,13 +31,13 @@ class CablesGraphic extends HTMLElement
                 "assetPath": ASSET_PATH,
                 "glCanvas": this.#canvas,
                 "glCanvasResizeToWindow": false,
-                // "doRequestAnimation": !params || params.renderType !== "non-realtime",
-                "canvas": { "alpha": true, "premultipliedAlpha": false, "preserveDrawingBuffer": true },
+                "canvas": { "alpha": true, "premultipliedAlpha": false },
                 "onError": (...args) => { console.error(...args); },
                 "onFinishedLoading": () => { resolve(); }
             });
             this.#patch.pause();
         });
+        this.#op = this.#patch.ops.find((op) => { return op.ograf; }) || null;
         return this.#call("load", params);
     }
 
@@ -48,6 +47,7 @@ class CablesGraphic extends HTMLElement
         if (this.#canvas) this.#canvas.remove();
         this.#patch = null;
         this.#canvas = null;
+        this.#op = null;
         return { "statusCode": 200 };
     }
 
@@ -65,7 +65,7 @@ class CablesGraphic extends HTMLElement
 
     #call(name, params)
     {
-        const handler = this.#patch && this.#patch.ograf;
+        const handler = this.#op && this.#op.ograf;
         if (!handler || !handler[name]) return { "statusCode": 501, "statusMessage": "patch has no OGraf op" };
         return handler[name](params || {});
     }
@@ -77,11 +77,13 @@ class CablesGraphic extends HTMLElement
             const library = LIBRARIES[i];
             if (library.type === "module")
             {
+                // eslint-disable-next-line no-await-in-loop
                 const libraryModule = await import(new URL(library.src, this.#baseUrl).href);
                 if (library.export) window[library.export] = libraryModule;
             }
             else
             {
+                // eslint-disable-next-line no-await-in-loop
                 await this.#loadScript(library.src);
             }
         }
