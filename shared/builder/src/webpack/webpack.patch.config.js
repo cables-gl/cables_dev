@@ -24,7 +24,7 @@ export default (config, patchJson, logger = console) =>
     const replacements = CablesWebpackHelper.getAssetReplacements();
 
     const exportNumber = patchJson.exports || patchJson.export?.exportNumber || 0;
-    const projectName = String(patchJson.name || "patch").replace(/[/\\?<>:*|"\x00-\x1f]/g, "").replace(/ /g, "_");
+    const projectName = CablesWebpackHelper.getExportName(patchJson);
     const cablesFileName = projectName + ".cables";
 
     const keepInExport = ["_id", "ops", "shortId", "name", "ui"];

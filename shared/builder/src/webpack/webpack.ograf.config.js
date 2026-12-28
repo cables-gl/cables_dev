@@ -57,7 +57,18 @@ export default (config, patchJson, logger = console) =>
         if (actionDurations[i].duration === undefined) actionDurations[i].duration = -1;
     }
 
-    const name = String(patchJson.name || "patch").replace(/[/\\?<>:*|"\x00-\x1f]/g, "").replace(/ /g, "_");
+    const orderedNames = Object.keys(properties).filter((key) => { return properties[key].order !== undefined; });
+    const unorderedNames = Object.keys(properties).filter((key) => { return properties[key].order === undefined; });
+    orderedNames.sort((a, b) => { return properties[a].order - properties[b].order; });
+    const propertyNames = orderedNames.concat(unorderedNames);
+    const sortedProperties = {};
+    for (let i = 0; i < propertyNames.length; i++)
+    {
+        const propertyName = propertyNames[i];
+        sortedProperties[propertyName] = properties[propertyName];
+    }
+
+    const name = CablesWebpackHelper.getExportName(patchJson);
     const manifest = {
         "$schema": "https://ograf.ebu.io/v1/specification/json-schemas/graphics/schema.json",
         "id": "cables-" + (patchJson.shortId || name),
@@ -156,4 +167,3 @@ export default (config, patchJson, logger = console) =>
 
     return buildConfig;
 };
-

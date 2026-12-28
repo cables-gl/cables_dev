@@ -3,6 +3,7 @@ import fs from "fs";
 import { fileURLToPath } from "url";
 import deepmerge from "deepmerge";
 import TerserPlugin from "terser-webpack-plugin";
+import sanitizeFileName from "sanitize-filename";
 import BuildUtil from "../build_util.js";
 
 class CablesWebpackHelper
@@ -155,6 +156,7 @@ class CablesWebpackHelper
         // only needed for ops without a name, reads the json of the known ops first and only scans when the id is not among them
         /** @type {Object<String, String>} */
         const opNamesById = {};
+
         /** @type {Object<String, Boolean>} */
         const idsRead = {};
         const readOpIds = () =>
@@ -295,6 +297,15 @@ class CablesWebpackHelper
     {
         if (config.options?.flat) return config.output.path;
         return path.join(config.output.path, "js");
+    }
+
+    /**
+     * @param {Object} patchJson
+     * @returns {String}
+     */
+    getExportName(patchJson)
+    {
+        return sanitizeFileName(String(patchJson.name || "patch")).replace(/ /g, "_");
     }
 
     /**

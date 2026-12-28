@@ -49,7 +49,7 @@ export default (config, patchJson, logger = console) =>
         });
     });
 
-    const name = "cables_" + String(patchJson.name || "patch").replace(/[/\\?<>:*|"\x00-\x1f]/g, "").replace(/ /g, "_") + "_headless";
+    const name = "cables_" + CablesWebpackHelper.getExportName(patchJson) + "_headless";
     const npmDependencies = buildUtil.getNpmDependencies(opDocs);
     const files = {
         "package.json": buildUtil.getHeadlessPackageJson(name, "0.0." + (patchJson.exports || 0), npmDependencies, jsPath + CablesWebpackHelper.getJsonFileName(config), manifestLibs),
