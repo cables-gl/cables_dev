@@ -129,7 +129,8 @@ export default (config, patchJson, logger = console) =>
         "optimization": {
             "concatenateModules": true,
             "usedExports": true,
-            "minimize": minify
+            "minimize": minify,
+            "minimizer": CablesWebpackHelper.getMinimizer()
         },
         "module": {
             "rules": [

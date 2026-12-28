@@ -2,6 +2,7 @@ import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
 import deepmerge from "deepmerge";
+import TerserPlugin from "terser-webpack-plugin";
 import BuildUtil from "../build_util.js";
 
 class CablesWebpackHelper
@@ -17,6 +18,7 @@ class CablesWebpackHelper
         };
         this._opDependencies = [];
         this._coreLibs = [];
+        this._copiedJsFiles = [];
         this._assets = { "replacements": {}, "files": [], "warnings": [] };
         this._opIdReplacements = {};
         this._ops = [];
@@ -62,12 +64,19 @@ class CablesWebpackHelper
         this._opLookUp = { "names": [], "ids": [] };
         this._opDependencies = [];
         this._coreLibs = [];
+        this._copiedJsFiles = [];
 
         const opsDirs = [path.join(path.resolve(path.dirname(config.entry)), "ops")];
         (config.options?.opsDirs || []).forEach((dir) => { opsDirs.push(path.resolve(dir)); });
 
         /** @type {Object<String, String>} */
         const opDirsByName = {};
+        const givenOpDirs = config.options?.opDirs || {};
+        Object.keys(givenOpDirs).forEach((opName) => { opDirsByName[opName] = path.resolve(givenOpDirs[opName]); });
+        const isOpDir = (dir, opName) =>
+        {
+            return fs.existsSync(path.join(dir, opName + ".json")) && fs.existsSync(path.join(dir, opName + ".js"));
+        };
         const findOpDirs = (dir) =>
         {
             let entries = [];
@@ -80,10 +89,10 @@ class CablesWebpackHelper
                 return;
             }
             const dirName = path.basename(dir);
-            const isOpDir = dirName.startsWith("Ops.")
+            const opDirFound = dirName.startsWith("Ops.")
                 && entries.some((entry) => { return entry.isFile() && entry.name === dirName + ".json"; })
                 && entries.some((entry) => { return entry.isFile() && entry.name === dirName + ".js"; });
-            if (isOpDir)
+            if (opDirFound)
             {
                 if (!opDirsByName.hasOwnProperty(dirName)) opDirsByName[dirName] = dir;
                 return;
@@ -93,13 +102,49 @@ class CablesWebpackHelper
                 if (entry.isDirectory() && entry.name !== "node_modules" && !entry.name.startsWith(".")) findOpDirs(path.join(dir, entry.name));
             });
         };
-        opsDirs.forEach(findOpDirs);
+        // scanning all ops dirs is slow on servers with many ops, so known layouts are tried first and the scan is only the fallback
+        let scanned = false;
+        const scanOpDirs = () =>
+        {
+            if (scanned) return;
+            scanned = true;
+            opsDirs.forEach(findOpDirs);
+        };
+        const findOpDir = (opName) =>
+        {
+            if (opDirsByName.hasOwnProperty(opName)) return opDirsByName[opName];
+            if (!/^Ops(\.\w+)+$/.test(opName)) return null;
+            const collection = opName.split(".").slice(0, 3).join(".");
+            for (let i = 0; i < opsDirs.length; i++)
+            {
+                const candidates = [
+                    path.join(opsDirs[i], opName),
+                    path.join(opsDirs[i], collection, opName),
+                    path.join(opsDirs[i], "base", opName),
+                    path.join(opsDirs[i], "users", opName),
+                    path.join(opsDirs[i], "patches", collection, opName),
+                    path.join(opsDirs[i], "teams", collection, opName),
+                    path.join(opsDirs[i], "extensions", collection, opName)
+                ];
+                for (let j = 0; j < candidates.length; j++)
+                {
+                    if (isOpDir(candidates[j], opName))
+                    {
+                        opDirsByName[opName] = candidates[j];
+                        return candidates[j];
+                    }
+                }
+            }
+            scanOpDirs();
+            if (opDirsByName.hasOwnProperty(opName)) return opDirsByName[opName];
+            return null;
+        };
 
         const readOpJson = (opName) =>
         {
             try
             {
-                return JSON.parse(fs.readFileSync(path.join(opDirsByName[opName], opName + ".json"), "utf8"));
+                return JSON.parse(fs.readFileSync(path.join(findOpDir(opName), opName + ".json"), "utf8"));
             }
             catch (e)
             {
@@ -107,19 +152,28 @@ class CablesWebpackHelper
             }
         };
 
-        // only needed for ops without a name, reads the json of every op once
+        // only needed for ops without a name, reads the json of the known ops first and only scans when the id is not among them
         /** @type {Object<String, String>} */
-        let opNamesById = null;
+        const opNamesById = {};
+        /** @type {Object<String, Boolean>} */
+        const idsRead = {};
+        const readOpIds = () =>
+        {
+            Object.keys(opDirsByName).forEach((opName) =>
+            {
+                if (idsRead[opName]) return;
+                idsRead[opName] = true;
+                const opJson = readOpJson(opName);
+                if (opJson && opJson.id && !opNamesById.hasOwnProperty(opJson.id)) opNamesById[opJson.id] = opName;
+            });
+        };
         const findOpNameById = (opId) =>
         {
-            if (!opNamesById)
+            readOpIds();
+            if (!opNamesById.hasOwnProperty(opId))
             {
-                opNamesById = {};
-                Object.keys(opDirsByName).forEach((opName) =>
-                {
-                    const opJson = readOpJson(opName);
-                    if (opJson && opJson.id && !opNamesById.hasOwnProperty(opJson.id)) opNamesById[opJson.id] = opName;
-                });
+                scanOpDirs();
+                readOpIds();
             }
             return opNamesById[opId];
         };
@@ -136,7 +190,7 @@ class CablesWebpackHelper
             {
                 let opName = null;
                 let opJson = null;
-                if (op.objName && opDirsByName.hasOwnProperty(op.objName))
+                if (op.objName && findOpDir(op.objName))
                 {
                     opJson = readOpJson(op.objName);
                     if (opJson && (!op.opId || opJson.id === op.opId)) opName = op.objName;
@@ -154,7 +208,7 @@ class CablesWebpackHelper
                 }
                 if (ops.some((usedOp) => { return usedOp.name === opName; })) return;
 
-                const opDir = opDirsByName[opName];
+                const opDir = findOpDir(opName);
                 ops.push({ "name": opName, "id": opJson.id, "dir": opDir });
                 this.addOpToLookup(opJson.id, opName);
 
@@ -463,6 +517,37 @@ class CablesWebpackHelper
         return this._coreLibs;
     }
 
+    /**
+     * already built js files of the export, the minify step reads them from their source and writes them minified
+     *
+     * @returns {{source: String, target: String, module: Boolean}[]}
+     */
+    getCopiedJsFiles()
+    {
+        return this._copiedJsFiles;
+    }
+
+    /**
+     * copies an already built file into the export, with minify on js files are written by the minify step instead, like on the web
+     *
+     * @param {import("./webpack.config").CablesWebpackConfig} config
+     * @param {String} source
+     * @param {String} target
+     * @param {Boolean} [module=false]
+     */
+    copyJsFile(config, source, target, module = false)
+    {
+        if (!fs.existsSync(source)) throw new Error("file not found: " + source);
+        const minify = config.options?.hasOwnProperty("minify") ? config.options.minify : true;
+        if (!minify || !target.endsWith(".js"))
+        {
+            fs.copyFileSync(source, target);
+            return;
+        }
+        if (this._copiedJsFiles.some((file) => { return file.target === target; })) return;
+        this._copiedJsFiles.push({ "source": source, "target": target, "module": module });
+    }
+
     addCoreLib(coreLib)
     {
         if (!this._coreLibs.includes(coreLib))
@@ -528,6 +613,28 @@ class CablesWebpackHelper
     makeExportable(p, keepAlso = [])
     {
         return this._buildUtil.makeExportable(this.getPatchWithOpNames(p), keepAlso);
+    }
+
+    /**
+     * minify like the web export: uglify, only mangle, compressing takes much longer for little gain
+     *
+     * @returns {TerserPlugin[]}
+     */
+    getMinimizer()
+    {
+        return [
+            new TerserPlugin({
+                "minify": TerserPlugin.uglifyJsMinify,
+                "extractComments": false,
+                "terserOptions": {
+                    "compress": false,
+                    "mangle": true,
+                    "output": {
+                        "comments": false
+                    }
+                }
+            })
+        ];
     }
 
     removeEmptyChunk(name = "main.js")

@@ -1,7 +1,6 @@
 import path from "path";
 import jsonfile from "jsonfile";
 import fs from "fs";
-import TerserPlugin from "terser-webpack-plugin";
 import CablesWebpackHelper from "./webpack.helper.js";
 
 /**
@@ -38,7 +37,7 @@ export default (config, patchJson, logger = null) =>
                 if (!libsDir) libsDir = path.join(CablesWebpackHelper.getDevDir(config), "shared", "libs");
                 const sourceFile = path.resolve(libsDir, lib);
                 const targetFile = path.resolve(targetDir, lib);
-                fs.copyFileSync(sourceFile, targetFile);
+                CablesWebpackHelper.copyJsFile(config, sourceFile, targetFile);
                 CablesWebpackHelper.addOpDependency(lib);
             });
         }
@@ -55,7 +54,7 @@ export default (config, patchJson, logger = null) =>
                     {
                         const sourceFile = path.resolve(path.dirname(file), dependency.src);
                         const targetFile = path.resolve(targetDir, dependency.src);
-                        fs.copyFileSync(sourceFile, targetFile);
+                        CablesWebpackHelper.copyJsFile(config, sourceFile, targetFile, dependency.type === "module");
                         CablesWebpackHelper.addOpDependency(path.basename(dependency.src), dependency.type, dependency.export);
                     }
                 }
@@ -71,27 +70,14 @@ export default (config, patchJson, logger = null) =>
     coreLibs = [...new Set(coreLibs)];
     if (coreLibs.length === 0) return [];
 
-    // already built corelibs are copied, like libs, unless they need sourcemaps and the core sources are there
-    let copyCoreLibs = !!corelibsDir;
-    if (copyCoreLibs && minify && config.options?.sourcemaps)
-    {
-        try
-        {
-            CablesWebpackHelper.getCoreDir(config);
-            copyCoreLibs = false;
-        }
-        catch (e)
-        {
-            logger.info("no core sources found, corelibs are copied without sourcemaps");
-        }
-    }
-    if (copyCoreLibs)
+    // already built corelibs are used like on the web, the minify step creates their sourcemaps
+    if (corelibsDir)
     {
         coreLibs.forEach((namespace) =>
         {
             const sourceFile = path.join(corelibsDir, namespace + ".js");
             if (!fs.existsSync(sourceFile)) throw new Error("corelib " + namespace + " not found in " + corelibsDir);
-            fs.copyFileSync(sourceFile, path.join(targetDir, namespace + ".js"));
+            CablesWebpackHelper.copyJsFile(config, sourceFile, path.join(targetDir, namespace + ".js"));
         });
         return [];
     }
@@ -184,16 +170,7 @@ export default (config, patchJson, logger = null) =>
             "concatenateModules": true,
             "usedExports": true,
             "minimize": minify,
-            "minimizer": [
-                new TerserPlugin({
-                    "extractComments": false,
-                    "terserOptions": {
-                        "format": {
-                            "comments": false
-                        }
-                    }
-                })
-            ]
+            "minimizer": CablesWebpackHelper.getMinimizer()
         },
         "module": {
             "rules": [

@@ -1,6 +1,6 @@
 import path from "path";
 import fs from "fs";
-import { minify } from "terser";
+import uglify from "uglify-js";
 import jsonfile from "jsonfile";
 import CablesWebpackHelper from "./webpack.helper.js";
 
@@ -31,37 +31,42 @@ export default (config, patchJson, logger = console) =>
                 {
                     if (doMinify)
                     {
-                        // core, ops and corelibs are minified by webpack, only libs and op dependencies are copied unminified
-                        const depFiles = CablesWebpackHelper.getOpDependencies()
-                            .filter((dep) => { return dep.src && !/^https?:\/\//i.test(dep.src) && dep.src.endsWith(".js"); })
-                            .map((dep) => { return { "file": path.join(targetDir, dep.src), "module": dep.type === "module" }; })
-                            .filter((dep) => { return fs.existsSync(dep.file); });
-
-                        for (const dep of depFiles)
+                        // ops and built corelibs are minified by webpack, already built files are read from their source and written minified, like on the web
+                        const depFiles = CablesWebpackHelper.getCopiedJsFiles();
+                        for (let i = 0; i < depFiles.length; i++)
                         {
-                            const file = dep.file;
-                            const toMinify = fs.readFileSync(file, "utf8");
+                            const file = depFiles[i].target;
+                            const sourceFile = depFiles[i].source;
+                            const toMinify = fs.readFileSync(sourceFile, "utf8");
 
-                            const result = await minify(toMinify, {
-                                "compress": true,
-                                "mangle": true,
-                                "module": dep.module,
-                                "format": { "comments": false },
-                                "sourceMap": sourceMap ? {
-                                    "filename": path.basename(file).replace(/\.js$/, ".min.js"),
-                                    "url": path.basename(file) + ".map"
-                                } : false
-                            });
-
-                            const outFile = file.replace(/\.js$/, ".js");
-                            fs.writeFileSync(outFile, result.code ?? "", "utf8");
-
-                            if (sourceMap && result.map)
+                            // an existing map (core) is passed on, so the new map still points to the sources
+                            let sourceMapOptions = false;
+                            if (sourceMap)
                             {
-                                fs.writeFileSync(outFile + ".map", result.map, "utf8");
+                                sourceMapOptions = {
+                                    "filename": path.basename(file),
+                                    "url": path.basename(file) + ".map"
+                                };
+                                if (fs.existsSync(sourceFile + ".map")) sourceMapOptions.content = fs.readFileSync(sourceFile + ".map", "utf8");
                             }
 
-                            logger.debug("minified", outFile);
+                            const result = uglify.minify(toMinify, {
+                                "compress": false,
+                                "mangle": true,
+                                "module": depFiles[i].module,
+                                "output": { "comments": false },
+                                "sourceMap": sourceMapOptions
+                            });
+                            if (result.error)
+                            {
+                                logger.warn("failed to minify " + sourceFile + ", copied unminified (" + result.error.message + ")");
+                                fs.copyFileSync(sourceFile, file);
+                                continue;
+                            }
+
+                            fs.writeFileSync(file, result.code, "utf8");
+                            if (sourceMap && result.map) fs.writeFileSync(file + ".map", result.map, "utf8");
+                            logger.debug("minified", file);
                         }
 
                         const jsonFileName = CablesWebpackHelper.getJsonFileName(config);
@@ -97,7 +102,7 @@ export default (config, patchJson, logger = console) =>
                 }
             ]
         },
-        "dependencies": ["patchjson"]
+        "dependencies": ["core", "patchjson"]
     };
     if (config.overrides?.minify) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.minify);
     if (config.overrides?.all) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.all);

@@ -25,6 +25,7 @@ export default (config, patchJson, logger = console) =>
         if (!fs.existsSync(coreFile)) throw new Error("coreFile not found: " + coreFile);
         const mapFile = coreFile + ".map";
         const copySourceMap = config.options?.sourcemaps && fs.existsSync(mapFile);
+        if (minify) CablesWebpackHelper.copyJsFile(config, coreFile, path.join(targetDir, "cables.js"));
 
         // an already built core is copied instead of built, the combine step reads it from the output folder
         let copyPlugins = [
@@ -33,6 +34,7 @@ export default (config, patchJson, logger = console) =>
                 {
                     compiler.hooks.afterEmit.tap("CablesWebpackCopyCore", () =>
                     {
+                        if (minify) return;
                         fs.copyFileSync(coreFile, path.join(targetDir, "cables.js"));
                         if (copySourceMap) fs.copyFileSync(mapFile, path.join(targetDir, "cables.js.map"));
                     });
@@ -104,7 +106,8 @@ export default (config, patchJson, logger = console) =>
         "optimization": {
             "concatenateModules": true,
             "usedExports": true,
-            "minimize": minify
+            "minimize": minify,
+            "minimizer": CablesWebpackHelper.getMinimizer()
         },
         "module": {
             "rules": [

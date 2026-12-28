@@ -112,7 +112,8 @@ export default (config, patchJson, logger = console) =>
             "path": outputPath
         },
         "optimization": {
-            "minimize": minify
+            "minimize": minify,
+            "minimizer": CablesWebpackHelper.getMinimizer()
         },
         "module": {
             "rules": [

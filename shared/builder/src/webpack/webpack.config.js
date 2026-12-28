@@ -36,6 +36,7 @@ import BuildUtil from "../build_util.js";
  * @property {("error"|"warn"|"info"|"verbose"|"debug")} [loglevel="info"]
  * @property {(Boolean|String)} [cache=false]
  * @property {String[]} [opsDirs]
+ * @property {Object<String, String>} [opDirs] folders of known ops by op name, used before opsDirs are searched
  * @property {String[]} [providedOpsDirs]
  * @property {Boolean} [buildable=false]
  * @property {String} [coreFile]
@@ -254,13 +255,16 @@ export const cablesBuildConfig = (config, logger = console) =>
  *
  * @param {CablesWebpackConfig} config
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
- * @returns {Promise<void>}
+ * @returns {Promise<{timings: {name: String, ms: Number}[]}>} duration of the setup and of each webpack step
  */
 export function build(config, logger = console)
 {
     return new Promise((resolve, reject) =>
     {
-        const compiler = webpack(cablesBuildConfig(config, logger));
+        const setupStart = Date.now();
+        const buildConfigs = cablesBuildConfig(config, logger);
+        const timings = [{ "name": "setup", "ms": Date.now() - setupStart }];
+        const compiler = webpack(buildConfigs);
         compiler.run((err, stats) =>
         {
             compiler.close(() =>
@@ -271,7 +275,13 @@ export function build(config, logger = console)
                     const errors = stats.toJson({ "all": false, "errors": true, "children": true }).children?.flatMap((child) => { return child.errors || []; });
                     return reject(new Error(errors?.map((e) => { return e.message; }).join("\n")));
                 }
-                resolve();
+                const stepStats = stats && stats.stats ? stats.stats : [];
+                for (let i = 0; i < stepStats.length; i++)
+                {
+                    timings.push({ "name": stepStats[i].compilation.name, "ms": stepStats[i].endTime - stepStats[i].startTime });
+                }
+                logger.debug("build timings", JSON.stringify(timings));
+                resolve({ "timings": timings });
             });
         });
     });
