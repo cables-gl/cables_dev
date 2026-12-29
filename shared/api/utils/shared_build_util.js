@@ -1,4 +1,3 @@
-import path from "path";
 import { BuildUtil } from "cables-shared-builder";
 import utilProvider, { UtilProvider } from "./util_provider.js";
 
@@ -27,14 +26,6 @@ export default class SharedBuildUtil extends BuildUtil
     get _cables()
     {
         return this._utilProvider.getUtil(UtilProvider.CABLES);
-    }
-
-    /**
-     * @returns {String}
-     */
-    getBuilderDir()
-    {
-        return path.join(this._cables.getSourcePath(), "../../shared/builder");
     }
 }
 

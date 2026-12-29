@@ -36,7 +36,7 @@ import BuildUtil from "../build_util.js";
  * @property {("error"|"warn"|"info"|"verbose"|"debug")} [loglevel="info"]
  * @property {(Boolean|String)} [cache=false]
  * @property {String[]} [opsDirs]
- * @property {Object<String, String>} [opDirs] folders of known ops by op name, used before opsDirs are searched
+ * @property {Object<String, String>} [opDirs]
  * @property {String[]} [providedOpsDirs]
  * @property {Boolean} [buildable=false]
  * @property {Boolean} [ignoreMissingOps=false]
@@ -97,7 +97,7 @@ import BuildUtil from "../build_util.js";
 /**
  * @param {CablesWebpackConfig} config
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
- * @param {CablesWebpackHelper} [webpackHelper] builds can run in parallel, so every build has its own helper
+ * @param {CablesWebpackHelper} [webpackHelper]
  * @returns {Object[]}
  */
 export const cablesBuildConfig = (config, logger = console, webpackHelper = new CablesWebpackHelper()) =>

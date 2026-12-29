@@ -1,6 +1,7 @@
 // hallo1234
 import mkdirp from "mkdirp";
 import fs from "fs-extra";
+import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import SharedUtil from "./utils/shared_util.js";
@@ -184,6 +185,16 @@ export default class Cables extends SharedUtil
         return dirName;
     }
 
+    /**
+     * @returns {String}
+     */
+    getExportTempPath()
+    {
+        const tempDir = this._config.exports?.tempDir;
+        if (!tempDir) return os.tmpdir();
+        return path.isAbsolute(tempDir) ? tempDir : path.join(this._writeableDirName, tempDir);
+    }
+
     getAssetLibraryPath()
     {
         if (this._config.path.libraryassets) return path.join(this._dirname, "/", this._config.path.libraryassets);
@@ -268,6 +279,7 @@ export default class Cables extends SharedUtil
         if (!fs.existsSync(this.getAssetLibraryPath())) mkdirp.sync(this.getAssetLibraryPath());
 
         if (!fs.existsSync(this.getGenPath())) mkdirp.sync(this.getGenPath());
+        if (!fs.existsSync(this.getExportTempPath())) mkdirp.sync(this.getExportTempPath());
 
         if (!fs.existsSync(this.getOpDocsFile()))
         {

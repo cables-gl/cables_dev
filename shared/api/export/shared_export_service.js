@@ -3,7 +3,6 @@ import sanitizeFileName from "sanitize-filename";
 import fs from "fs";
 import fse from "fs-extra";
 import path from "path";
-import os from "os";
 import SharedUtil from "../utils/shared_util.js";
 import { UtilProvider } from "../utils/util_provider.js";
 
@@ -150,7 +149,7 @@ export default class SharedExportService extends SharedUtil
 
     writeFilesToTempDir(fileData, finishedCallback)
     {
-        const dirName = path.join(os.tmpdir(), "cables-export-");
+        const dirName = path.join(this._cables.getExportTempPath(), "cables-export-");
         fs.mkdtemp(dirName, (err, folder) =>
         {
             if (err) throw err;

@@ -121,6 +121,9 @@ export default (webpackHelper, config, patchJson, logger = console) =>
         "output": {
             "path": targetDir
         },
+        "optimization": {
+            "minimize": false
+        },
         "module": {
             "rules": [
                 {

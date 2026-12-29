@@ -82,7 +82,7 @@ export default class CablesWebpackHelper
     /**
      * @param {import("./webpack.config").CablesWebpackConfig} config
      * @param {String} lib
-     * @returns {{name: String, file: String}} name is relative to the js folder of the export
+     * @returns {{name: String, file: String}}
      */
     getLibFile(config, lib)
     {
