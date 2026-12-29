@@ -41,6 +41,8 @@
  * @property {Object} [buildInfo]
  * @property {Object} [deployments]
  * @property {Array<Object>} [log]
+ * @property {Array<Object>} [userList]
+ * @property {Array<Object>} [teams]
  */
 
 /**
