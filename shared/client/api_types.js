@@ -304,5 +304,187 @@
  */
 
 /**
+ * @typedef DbEvent
+ * @property {String} [_id]
+ * @property {Date} [created]
+ * @property {Date} [updated]
+ * @property {String} title
+ * @property {String} description
+ * @property {String} link
+ * @property {String} type
+ * @property {Date} eventdate
+ */
+
+/**
+ * @typedef OpUsage
+ * @property {String} [_id]
+ * @property {Date} [created]
+ * @property {Date} [updated]
+ * @property {String} opId
+ * @property {String} referenceType
+ * @property {String} referenceId
+ * @property {Number} count
+ */
+
+/**
+ * @typedef Session
+ * @property {String} [_id]
+ * @property {Date} [created]
+ * @property {Date} [updated]
+ * @property {Date} expires
+ * @property {Object} session
+ */
+
+/**
+ * @typedef TestResult
+ * @property {String} [_id]
+ * @property {Date} [created]
+ * @property {Date} [updated]
+ * @property {Project} project
+ * @property {User} user
+ * @property {Array<String>} tags
+ * @property {String} status
+ * @property {String} statusText
+ * @property {Number} targetThreshold
+ * @property {Number} resultThreshold
+ * @property {Object} platform
+ * @property {String} resultText
+ * @property {Object} resultData
+ * @property {String} referenceImageUrl
+ * @property {String} category
+ * @property {String} run
+ * @property {String} runResult
+ * @property {String} browserInfo
+ * @property {Array} log
+ * @property {String} codeHost
+ * @property {String} sandboxHost
+ * @property {String} env
+ */
+
+/**
+ * @typedef Role
+ * @property {String} [_id]
+ * @property {Date} [created]
+ * @property {Date} [updated]
+ * @property {String} key
+ * @property {String} name
+ * @property {String} summary
+ * @property {String} description
+ * @property {String} link
+ * @property {String} linkText
+ * @property {String} icon
+ * @property {Boolean} isBadge
+ */
+
+/**
+ * @typedef UserRole
+ * @property {String} [_id]
+ * @property {Date} [created]
+ * @property {Date} [updated]
+ * @property {User} user
+ * @property {String} key
+ */
+
+/**
+ * @typedef ActivityFeedSubscription
+ * @property {String} [_id]
+ * @property {Date} [created]
+ * @property {Date} [updated]
+ * @property {User} user
+ * @property {String} channel
+ * @property {String} topic
+ * @property {String} scope
+ * @property {String} deviceId
+ * @property {String} deviceName
+ */
+
+/**
+ * @typedef DbComment
+ * @property {String} [_id]
+ * @property {Date} [created]
+ * @property {Date} [updated]
+ * @property {Project} project
+ * @property {User} user
+ * @property {String} username
+ * @property {String} content
+ */
+
+/**
+ * @typedef PatchInvite
+ * @property {String} [_id]
+ * @property {Date} [created]
+ * @property {Date} [updated]
+ * @property {Project} project
+ * @property {User} user
+ * @property {User} initiator
+ * @property {String} state
+ * @property {String} permission
+ */
+
+/**
+ * @typedef TeamInvite
+ * @property {String} [_id]
+ * @property {Date} [created]
+ * @property {Date} [updated]
+ * @property {Team} team
+ * @property {User} user
+ * @property {User} initiator
+ * @property {String} state
+ * @property {String} permission
+ */
+
+/**
+ * @typedef ProjectReport
+ * @property {String} [_id]
+ * @property {Date} [created]
+ * @property {Date} [updated]
+ * @property {Project} project
+ * @property {Object} data
+ * @property {String} genGpu
+ * @property {String} avgFPS
+ */
+
+/**
+ * @typedef BrowserInfo
+ * @property {String} [_id]
+ * @property {Date} [created]
+ * @property {Date} [updated]
+ * @property {Object} data
+ */
+
+/**
+ * @typedef CaptchaChallenge
+ * @property {String} [_id]
+ * @property {Date} [created]
+ * @property {Date} [updated]
+ * @property {String} token
+ * @property {Object} data
+ * @property {Number} expires
+ */
+
+/**
+ * @typedef CaptchaToken
+ * @property {String} [_id]
+ * @property {Date} [created]
+ * @property {Date} [updated]
+ * @property {String} key
+ * @property {Number} expires
+ */
+
+/**
+ * @typedef CaptchaLog
+ * @property {String} [_id]
+ * @property {Date} [created]
+ * @property {Date} [updated]
+ * @property {String} regId
+ * @property {String} status
+ * @property {String} token
+ * @property {String} redeemToken
+ * @property {Number} challengeExpires
+ * @property {Object} signupData
+ * @property {Date} solved
+ */
+
+/**
  * @typedef {Record<String,{methods?: String, headers?: String, origin?: String, credentials?: String}>} ApiCorsConfig
  */
