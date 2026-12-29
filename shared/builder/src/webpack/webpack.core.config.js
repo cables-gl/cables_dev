@@ -1,19 +1,19 @@
 import path from "path";
 import fs from "fs";
 import webpack from "webpack";
-import CablesWebpackHelper from "./webpack.helper.js";
 
 /**
+ * @param {import("./webpack.helper.js").default} webpackHelper
  * @param {import("./webpack.config").CablesWebpackConfig} config
  * @param {Object} patchJson
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
  */
-export default (config, patchJson, logger = console) =>
+export default (webpackHelper, config, patchJson, logger = console) =>
 {
     if (!logger) logger = console;
     logger.info("assembling core");
 
-    const targetDir = CablesWebpackHelper.getJsDir(config);
+    const targetDir = webpackHelper.getJsDir(config);
     const buildMode = config.mode || "production";
     const minify = config.options?.hasOwnProperty("minify") ? config.options?.minify : true;
 
@@ -25,7 +25,7 @@ export default (config, patchJson, logger = console) =>
         if (!fs.existsSync(coreFile)) throw new Error("coreFile not found: " + coreFile);
         const mapFile = coreFile + ".map";
         const copySourceMap = config.options?.sourcemaps && fs.existsSync(mapFile);
-        if (minify) CablesWebpackHelper.copyJsFile(config, coreFile, path.join(targetDir, "cables.js"));
+        if (minify) webpackHelper.copyJsFile(config, coreFile, path.join(targetDir, "cables.js"));
 
         // an already built core is copied instead of built, the combine step reads it from the output folder
         let copyPlugins = [
@@ -40,7 +40,7 @@ export default (config, patchJson, logger = console) =>
                     });
                 }
             },
-            CablesWebpackHelper.removeEmptyChunk()
+            webpackHelper.removeEmptyChunk()
         ];
         if (config.plugins?.core) copyPlugins = copyPlugins.concat(config.plugins.core);
         if (config.plugins?.all) copyPlugins = copyPlugins.concat(config.plugins.all);
@@ -61,13 +61,13 @@ export default (config, patchJson, logger = console) =>
                 ]
             }
         };
-        if (config.overrides?.core) copyConfig = CablesWebpackHelper.mergeConfig(copyConfig, config.overrides.core);
-        if (config.overrides?.all) copyConfig = CablesWebpackHelper.mergeConfig(copyConfig, config.overrides.all);
+        if (config.overrides?.core) copyConfig = webpackHelper.mergeConfig(copyConfig, config.overrides.core);
+        if (config.overrides?.all) copyConfig = webpackHelper.mergeConfig(copyConfig, config.overrides.all);
         return copyConfig;
     }
 
-    const __coreDir = CablesWebpackHelper.getCoreDir(config);
-    const __devDir = CablesWebpackHelper.getDevDir(config);
+    const __coreDir = webpackHelper.getCoreDir(config);
+    const __devDir = webpackHelper.getDevDir(config);
 
     /** @type {Object[]} */
     let plugins = [
@@ -77,7 +77,7 @@ export default (config, patchJson, logger = console) =>
             "raw": true,
             "banner": "\n\nvar CABLES = CABLES || {};" // FIXME: buildInfo?
         }),
-        CablesWebpackHelper.removeEmptyChunk()
+        webpackHelper.removeEmptyChunk()
     ];
 
     if (config.plugins?.core) plugins = plugins.concat(config.plugins.core);
@@ -107,7 +107,7 @@ export default (config, patchJson, logger = console) =>
             "concatenateModules": true,
             "usedExports": true,
             "minimize": minify,
-            "minimizer": CablesWebpackHelper.getMinimizer()
+            "minimizer": webpackHelper.getMinimizer()
         },
         "module": {
             "rules": [
@@ -145,8 +145,8 @@ export default (config, patchJson, logger = console) =>
         }
     };
 
-    if (config.overrides?.core) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.core);
-    if (config.overrides?.all) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.all);
+    if (config.overrides?.core) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.core);
+    if (config.overrides?.all) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.all);
 
     return buildConfig;
 };

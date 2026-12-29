@@ -2,16 +2,16 @@ import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
 import webpack from "webpack";
-import CablesWebpackHelper from "./webpack.helper.js";
 import BuildUtil from "../build_util.js";
 
 /**
  *
+ * @param {import("./webpack.helper.js").default} webpackHelper
  * @param {import("./webpack.config").CablesWebpackConfig} config
  * @param {Object} patchJson
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
  */
-export default (config, patchJson, logger = console) =>
+export default (webpackHelper, config, patchJson, logger = console) =>
 {
     if (!logger) logger = console;
     logger.info("assembling ograf");
@@ -68,7 +68,7 @@ export default (config, patchJson, logger = console) =>
         sortedProperties[propertyName] = properties[propertyName];
     }
 
-    const name = CablesWebpackHelper.getExportName(patchJson);
+    const name = webpackHelper.getExportName(patchJson);
     const manifest = {
         "$schema": "https://ograf.ebu.io/v1/specification/json-schemas/graphics/schema.json",
         "id": "cables-" + (patchJson.shortId || name),
@@ -92,9 +92,9 @@ export default (config, patchJson, logger = console) =>
         manifest.thumbnails = [thumbnail];
     }
 
-    const jsPath = CablesWebpackHelper.getJsPath(config);
+    const jsPath = webpackHelper.getJsPath(config);
     const libraries = [];
-    const deps = CablesWebpackHelper.getOpDependencies();
+    const deps = webpackHelper.getOpDependencies();
     for (let i = 0; i < deps.length; i++)
     {
         const dep = deps[i];
@@ -111,7 +111,7 @@ export default (config, patchJson, logger = console) =>
     const graphicCode = fs.readFileSync(template, "utf8")
         .replace("\"__CABLES_PATCH_ID__\"", JSON.stringify(patchJson.shortId || ""))
         .replace("\"__CABLES_PATCH_JS__\"", JSON.stringify(jsPath + "patch.js"))
-        .replace("\"__CABLES_ASSET_PATH__\"", JSON.stringify(CablesWebpackHelper.getAssetPath(config)))
+        .replace("\"__CABLES_ASSET_PATH__\"", JSON.stringify(webpackHelper.getAssetPath(config)))
         .replace("\"__CABLES_LIBRARIES__\"", JSON.stringify(libraries));
 
     const files = {};
@@ -119,7 +119,7 @@ export default (config, patchJson, logger = console) =>
     files[manifest.main] = graphicCode;
 
     let plugins = [
-        CablesWebpackHelper.removeEmptyChunk(),
+        webpackHelper.removeEmptyChunk(),
         {
             "apply": function (compiler)
             {
@@ -162,8 +162,8 @@ export default (config, patchJson, logger = console) =>
         "optimization": { "minimize": false },
         "dependencies": ["assets", "files", "combine"]
     };
-    if (config.overrides?.ograf) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.ograf);
-    if (config.overrides?.all) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.all);
+    if (config.overrides?.ograf) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.ograf);
+    if (config.overrides?.all) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.all);
 
     return buildConfig;
 };

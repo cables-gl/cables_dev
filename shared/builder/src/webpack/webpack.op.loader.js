@@ -1,15 +1,16 @@
 import path from "path";
 import fs from "fs";
 import jsonfile from "jsonfile";
-import CablesWebpackHelper from "./webpack.helper.js";
 import BuildUtil from "../build_util.js";
 
-class CablesWebpackOpLoader {
+class CablesWebpackOpLoader
+{
 
     /**
      * @param {import("webpack").LoaderContext<Object>} loaderContext
      */
-    constructor(loaderContext) {
+    constructor(loaderContext)
+    {
         this._log = console;
         this._buildUtil = new BuildUtil(this._log);
         this._loaderContext = loaderContext;
@@ -19,14 +20,18 @@ class CablesWebpackOpLoader {
         const jsonFile = path.join(this._dirname, this._opName + ".json");
         loaderContext.addDependency(jsonFile);
         this._opDocs = {};
-        try {
+        try
+        {
             this._opDocs = jsonfile.readFileSync(jsonFile);
-        }catch (e) {
+        }
+        catch (e)
+        {
             this._log.warn("Could not read opdocs for", this._opName, e.message);
         }
     }
 
-    build(code, options = {}) {
+    build(code, options = {})
+    {
         const opDir = path.dirname(this._filename);
         this._loaderContext.addContextDependency(opDir);
         const attachments = [];
@@ -45,7 +50,7 @@ class CablesWebpackOpLoader {
             {
                 try
                 {
-                    content = JSON.stringify(CablesWebpackHelper.makeExportable(JSON.parse(content)));
+                    content = JSON.stringify(options.webpackHelper.makeExportable(JSON.parse(content)));
                 }
                 catch (e)
                 {
@@ -55,12 +60,13 @@ class CablesWebpackOpLoader {
             attachments.push({ "name": fileName, "content": content });
         });
 
-        return this._buildUtil.getOpFullCode(this._opName, this._opDocs.id, code, attachments, true, options.minifyGlsl);
+        return "\"use strict\";\n" + this._buildUtil.getOpFullCode(this._opName, this._opDocs.id, code, attachments, true, options.minifyGlsl);
     }
 }
 
 // do not use arrow-function, needs proper `this`
-export default function (code) {
+export default function (code)
+{
     const options = this.getOptions();
     const loader = new CablesWebpackOpLoader(this);
     return loader.build(code, options);

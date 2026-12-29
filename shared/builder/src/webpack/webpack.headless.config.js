@@ -4,17 +4,17 @@ import { spawn } from "child_process";
 import { fileURLToPath } from "url";
 import webpack from "webpack";
 import jsonfile from "jsonfile";
-import CablesWebpackHelper from "./webpack.helper.js";
 import BuildUtil from "../build_util.js";
 
 /**
  * package.json and run.js to run the patch with node, like the headless export of the web export
  *
+ * @param {import("./webpack.helper.js").default} webpackHelper
  * @param {import("./webpack.config").CablesWebpackConfig} config
  * @param {Object} patchJson
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
  */
-export default (config, patchJson, logger = console) =>
+export default (webpackHelper, config, patchJson, logger = console) =>
 {
     if (!logger) logger = console;
     const buildUtil = new BuildUtil(logger);
@@ -24,17 +24,17 @@ export default (config, patchJson, logger = console) =>
     const targetDir = config.output.path;
     const buildMode = config.mode || "production";
     const __dirname = path.dirname(fileURLToPath(import.meta.url));
-    const jsPath = CablesWebpackHelper.getJsPath(config);
+    const jsPath = webpackHelper.getJsPath(config);
 
-    const opDocs = CablesWebpackHelper.getOps().map((op) => { return jsonfile.readFileSync(path.join(op.dir, op.name + ".json")); });
+    const opDocs = webpackHelper.getOps().map((op) => { return jsonfile.readFileSync(path.join(op.dir, op.name + ".json")); });
 
     let libs = [];
     opDocs.forEach((opDoc) => { if (opDoc.libs) libs = libs.concat(opDoc.libs); });
     libs = [...new Set(libs)];
 
     const manifestLibs = [];
-    libs.forEach((lib) => { manifestLibs.push({ "src": jsPath + lib, "type": "commonjs" }); });
-    CablesWebpackHelper.getCoreLibs().forEach((coreLib) => { manifestLibs.push({ "src": jsPath + coreLib + ".js", "type": "commonjs" }); });
+    libs.forEach((lib) => { manifestLibs.push({ "src": jsPath + webpackHelper.getLibFile(config, lib).name, "type": "commonjs" }); });
+    webpackHelper.getCoreLibs().forEach((coreLib) => { manifestLibs.push({ "src": jsPath + coreLib + ".js", "type": "commonjs" }); });
     opDocs.forEach((opDoc) =>
     {
         if (!opDoc.dependencies) return;
@@ -49,15 +49,15 @@ export default (config, patchJson, logger = console) =>
         });
     });
 
-    const name = "cables_" + CablesWebpackHelper.getExportName(patchJson) + "_headless";
+    const name = "cables_" + webpackHelper.getExportName(patchJson) + "_headless";
     const npmDependencies = buildUtil.getNpmDependencies(opDocs);
     const files = {
-        "package.json": buildUtil.getHeadlessPackageJson(name, "0.0." + (patchJson.exports || 0), npmDependencies, jsPath + CablesWebpackHelper.getJsonFileName(config), manifestLibs),
+        "package.json": buildUtil.getHeadlessPackageJson(name, "0.0." + (patchJson.exports || 0), npmDependencies, jsPath + webpackHelper.getJsonFileName(config), manifestLibs),
         "run.js": fs.readFileSync(path.join(__dirname, "..", "..", BuildUtil.HEADLESS_RUNNER), "utf8")
     };
 
     let plugins = [
-        CablesWebpackHelper.removeEmptyChunk(),
+        webpackHelper.removeEmptyChunk(),
         {
             "apply": function (compiler)
             {
@@ -131,8 +131,8 @@ export default (config, patchJson, logger = console) =>
         "plugins": plugins,
         "dependencies": ["assets", "files", "combine"]
     };
-    if (config.overrides?.headless) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.headless);
-    if (config.overrides?.all) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.all);
+    if (config.overrides?.headless) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.headless);
+    if (config.overrides?.all) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.all);
 
     return buildConfig;
 };

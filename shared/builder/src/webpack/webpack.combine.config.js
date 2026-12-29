@@ -1,16 +1,16 @@
 import path from "path";
 import fs from "fs";
 import webpack from "webpack";
-import CablesWebpackHelper from "./webpack.helper.js";
 import BuildUtil from "../build_util.js";
 
 /**
+ * @param {import("./webpack.helper.js").default} webpackHelper
  * @param {import("./webpack.config").CablesWebpackConfig} config
  * @param {Object} patchJson
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
  * @param {String[]} [dependencies]
  */
-export default (config, patchJson, logger = console, dependencies = []) =>
+export default (webpackHelper, config, patchJson, logger = console, dependencies = []) =>
 {
     if (!logger) logger = console;
     const buildUtil = new BuildUtil(logger);
@@ -18,7 +18,7 @@ export default (config, patchJson, logger = console, dependencies = []) =>
 
     const patchFile = config.entry;
     const sourceDir = path.resolve(path.dirname(patchFile));
-    const targetDir = CablesWebpackHelper.getJsDir(config);
+    const targetDir = webpackHelper.getJsDir(config);
     const buildMode = config.mode || "production";
     const combineJs = config.options?.hasOwnProperty("combinejs") ? config.options.combinejs : true;
     const minify = config.options?.hasOwnProperty("minify") ? config.options?.minify : true;
@@ -39,7 +39,7 @@ export default (config, patchJson, logger = console, dependencies = []) =>
                     if (!combineJs) return;
                     compilation.hooks.afterOptimizeAssets.tap("InlinePluginProcessAssets", (_assets) =>
                     {
-                        const jsonFileName = CablesWebpackHelper.getJsonFileName(config);
+                        const jsonFileName = webpackHelper.getJsonFileName(config);
                         const jsonFile = path.resolve(path.join(targetDir, jsonFileName));
 
                         const missing = [];
@@ -60,8 +60,8 @@ export default (config, patchJson, logger = console, dependencies = []) =>
                         jsCode += opsCode;
                         jsCode += buildUtil.getJsLoadedCode();
 
-                        const libScripts = CablesWebpackHelper.getCoreLibs();
-                        const depScripts = CablesWebpackHelper.getOpDependencies();
+                        const libScripts = webpackHelper.getCoreLibs();
+                        const depScripts = webpackHelper.getOpDependencies();
 
                         for (let i = 0; i < libScripts.length; i++)
                         {
@@ -111,7 +111,7 @@ export default (config, patchJson, logger = console, dependencies = []) =>
                 });
             }
         },
-        CablesWebpackHelper.removeEmptyChunk()
+        webpackHelper.removeEmptyChunk()
     ];
 
     if (config.plugins?.combine) plugins = plugins.concat(config.plugins.combine);
@@ -130,7 +130,7 @@ export default (config, patchJson, logger = console, dependencies = []) =>
         },
         "optimization": {
             "minimize": minify,
-            "minimizer": CablesWebpackHelper.getMinimizer()
+            "minimizer": webpackHelper.getMinimizer()
         },
         "module": {
             "rules": [
@@ -142,7 +142,7 @@ export default (config, patchJson, logger = console, dependencies = []) =>
         },
         "dependencies": ["core", "ops", "patchjson", "minify", ...dependencies]
     };
-    if (config.overrides?.combine) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.combine);
-    if (config.overrides?.all) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.all);
+    if (config.overrides?.combine) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.combine);
+    if (config.overrides?.all) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.all);
     return buildConfig;
 };

@@ -2,15 +2,15 @@ import CopyPlugin from "copy-webpack-plugin";
 import path from "path";
 import fs from "fs";
 import webpack from "webpack";
-import CablesWebpackHelper from "./webpack.helper.js";
 import BuildUtil from "../build_util.js";
 
 /**
+ * @param {import("./webpack.helper.js").default} webpackHelper
  * @param {import("./webpack.config").CablesWebpackConfig} config
  * @param {Object} patchJson
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
  */
-export default (config, patchJson, logger = console) =>
+export default (webpackHelper, config, patchJson, logger = console) =>
 {
     if (!logger) logger = console;
     const buildUtil = new BuildUtil(logger);
@@ -28,11 +28,11 @@ export default (config, patchJson, logger = console) =>
 
     // like the web export, credits, legal and docs only look at the ops on the top level of the patch
     const opDirs = {};
-    CablesWebpackHelper.getOps().forEach((op) => { opDirs[op.name] = op.dir; });
+    webpackHelper.getOps().forEach((op) => { opDirs[op.name] = op.dir; });
     const opDocs = [];
     (patchJson.ops || []).forEach((op) =>
     {
-        const opName = CablesWebpackHelper.getOpNameById(op.opId) || op.objName;
+        const opName = webpackHelper.getOpNameById(op.opId) || op.objName;
         if (!opName || !opDirs.hasOwnProperty(opName)) return;
         try
         {
@@ -52,7 +52,7 @@ export default (config, patchJson, logger = console) =>
             if (lib.startsWith("/assets/") && lib.endsWith(".js")) return;
             try
             {
-                const libsDir = config.options?.libsDir ? path.resolve(config.options.libsDir) : path.join(CablesWebpackHelper.getDevDir(config), "shared", "libs");
+                const libsDir = config.options?.libsDir ? path.resolve(config.options.libsDir) : path.join(webpackHelper.getDevDir(config), "shared", "libs");
                 libInfos[lib] = JSON.parse(fs.readFileSync(path.join(libsDir, path.parse(lib).name + ".json"), "utf8"));
             }
             catch (e)
@@ -69,7 +69,7 @@ export default (config, patchJson, logger = console) =>
         "cables.txt": () => { return buildUtil.getCablesInfoText(); },
         "credits.txt": () => { return buildUtil.getCreditsTextArray(opDocs).join("\n"); },
         "legal.txt": getLegalText,
-        "doc.md": () => { return buildUtil.getEmbeddingDoc(CablesWebpackHelper.getPatchWithOpNames(patchJson)); }
+        "doc.md": () => { return buildUtil.getEmbeddingDoc(webpackHelper.getPatchWithOpNames(patchJson)); }
     };
 
     const patterns = [];
@@ -90,7 +90,7 @@ export default (config, patchJson, logger = console) =>
         }
     });
 
-    let plugins = [CablesWebpackHelper.removeEmptyChunk()];
+    let plugins = [webpackHelper.removeEmptyChunk()];
     // the copy plugin fails without patterns
     if (patterns.length > 0) plugins.push(new CopyPlugin({ "patterns": patterns }));
     if (Object.keys(generatedFiles).length > 0)
@@ -131,7 +131,7 @@ export default (config, patchJson, logger = console) =>
         },
         "optimization": {
             "minimize": minify,
-            "minimizer": CablesWebpackHelper.getMinimizer()
+            "minimizer": webpackHelper.getMinimizer()
         },
         "module": {
             "rules": [
@@ -142,8 +142,8 @@ export default (config, patchJson, logger = console) =>
             ]
         }
     };
-    if (config.overrides?.files) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.files);
-    if (config.overrides?.all) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.all);
+    if (config.overrides?.files) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.files);
+    if (config.overrides?.all) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.all);
 
     return buildConfig;
 };

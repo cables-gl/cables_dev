@@ -3,16 +3,16 @@ import HtmlWebpackPlugin from "html-webpack-plugin";
 import { fileURLToPath } from "url";
 import path from "path";
 import fs from "fs";
-import CablesWebpackHelper from "./webpack.helper.js";
 
 const loaderPath = createRequire(import.meta.url).resolve;
 
 /**
+ * @param {import("./webpack.helper.js").default} webpackHelper
  * @param {import("./webpack.config").CablesWebpackConfig} config
  * @param {Object} patchJson
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
  */
-export default (config, patchJson, logger = console) =>
+export default (webpackHelper, config, patchJson, logger = console) =>
 {
     if (!logger) logger = console;
 
@@ -26,13 +26,15 @@ export default (config, patchJson, logger = console) =>
     fs.mkdirSync(targetDir, { "recursive": true });
 
     const __dirname = path.dirname(fileURLToPath(import.meta.url));
+    let template = path.resolve(path.join(__dirname, "../../views/patchview_export.hbs"));
+    if (config.options?.htmlTemplate) template = path.resolve(config.options.htmlTemplate);
     let plugins = [];
     if (indexHtml)
     {
         logger.info("assembling html");
 
-        let deps = CablesWebpackHelper.getOpDependencies();
-        let coreLibs = CablesWebpackHelper.getCoreLibs();
+        let deps = webpackHelper.getOpDependencies();
+        let coreLibs = webpackHelper.getCoreLibs();
 
         let usedDeps = [];
         let usedCoreLibs = [];
@@ -43,7 +45,7 @@ export default (config, patchJson, logger = console) =>
             usedDeps = deps;
             usedCoreLibs = coreLibs;
 
-            patchSource = "patchFile: '" + CablesWebpackHelper.getJsPath(config) + CablesWebpackHelper.getJsonFileName(config) + "'";
+            patchSource = "patchFile: '" + webpackHelper.getJsPath(config) + webpackHelper.getJsonFileName(config) + "'";
         }
         else
         {
@@ -51,7 +53,7 @@ export default (config, patchJson, logger = console) =>
             usedDeps = deps.filter((dep) => { return dep.type && dep.type !== "op" && !(dep.type === "commonjs" && !dep.src.startsWith("http")); });
         }
 
-        const finalJsPath = CablesWebpackHelper.getJsPath(config);
+        const finalJsPath = webpackHelper.getJsPath(config);
 
         // like the web export: remote urls stay as they are, local esm imports need a relative path starting with ./
         usedDeps = usedDeps.map((dep) =>
@@ -77,7 +79,7 @@ export default (config, patchJson, logger = console) =>
 
         plugins.push(
             new HtmlWebpackPlugin({
-                "template": path.resolve(path.join(__dirname, "../../views/patchview_export.hbs")),
+                "template": template,
                 "minify": false,
                 "title": patchName,
                 "xhtml": true,
@@ -103,7 +105,7 @@ export default (config, patchJson, logger = console) =>
                 "templateParameters": {
                     "patchName": patchName,
                     "patchSource": patchSource,
-                    "assetPath": CablesWebpackHelper.getAssetPath(config),
+                    "assetPath": webpackHelper.getAssetPath(config),
                     "jsPath": finalJsPath,
                     "dependencies": usedDeps,
                     "cablesjs": cablesJs,
@@ -113,7 +115,7 @@ export default (config, patchJson, logger = console) =>
             )
         );
     }
-    plugins.push(CablesWebpackHelper.removeEmptyChunk());
+    plugins.push(webpackHelper.removeEmptyChunk());
 
     if (config.plugins?.html) plugins = plugins.concat(config.plugins.html);
     if (config.plugins?.all) plugins = plugins.concat(config.plugins.all);
@@ -127,7 +129,7 @@ export default (config, patchJson, logger = console) =>
         },
         "optimization": {
             "minimize": minify,
-            "minimizer": CablesWebpackHelper.getMinimizer()
+            "minimizer": webpackHelper.getMinimizer()
         },
         "module": {
             "rules": [
@@ -144,8 +146,8 @@ export default (config, patchJson, logger = console) =>
         "plugins": plugins,
         "dependencies": ["assets", "files", "combine"]
     };
-    if (config.overrides?.html) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.html);
-    if (config.overrides?.all) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.all);
+    if (config.overrides?.html) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.html);
+    if (config.overrides?.all) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.all);
 
     return buildConfig;
 };

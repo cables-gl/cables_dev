@@ -3,16 +3,16 @@ import path from "path";
 import { fileURLToPath } from "url";
 import jsonfile from "jsonfile";
 import webpack from "webpack";
-import CablesWebpackHelper from "./webpack.helper.js";
 import BuildUtil from "../build_util.js";
 
 /**
  *
+ * @param {import("./webpack.helper.js").default} webpackHelper
  * @param {import("./webpack.config").CablesWebpackConfig} config
  * @param {Object} patchJson
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
  */
-export default (config, patchJson, logger = console) =>
+export default (webpackHelper, config, patchJson, logger = console) =>
 {
     if (!logger) logger = console;
     const buildUtil = new BuildUtil(logger);
@@ -21,10 +21,10 @@ export default (config, patchJson, logger = console) =>
     const patchFile = config.entry;
     const targetDir = config.output.path;
     const buildMode = config.mode || "production";
-    const replacements = CablesWebpackHelper.getAssetReplacements();
+    const replacements = webpackHelper.getAssetReplacements();
 
     const exportNumber = patchJson.exports || patchJson.export?.exportNumber || 0;
-    const projectName = CablesWebpackHelper.getExportName(patchJson);
+    const projectName = webpackHelper.getExportName(patchJson);
     const cablesFileName = projectName + ".cables";
 
     const keepInExport = ["_id", "ops", "shortId", "name", "ui"];
@@ -57,7 +57,7 @@ export default (config, patchJson, logger = console) =>
     const providedDirs = (config.options?.providedOpsDirs || []).map((dir) => { return path.join(path.resolve(dir), path.sep); });
     const copiedOps = [];
     const providedOps = [];
-    CablesWebpackHelper.getOps().forEach((op) =>
+    webpackHelper.getOps().forEach((op) =>
     {
         const isProvided = providedDirs.some((dir) => { return path.join(op.dir, path.sep).startsWith(dir); });
         if (isProvided) providedOps.push(op);
@@ -95,7 +95,7 @@ export default (config, patchJson, logger = console) =>
                 });
             }
         },
-        CablesWebpackHelper.removeEmptyChunk()
+        webpackHelper.removeEmptyChunk()
     ];
 
     if (buildable)
@@ -105,7 +105,7 @@ export default (config, patchJson, logger = console) =>
             {
                 compiler.hooks.afterEmit.tap("CablesWebpackPatchBuildable", () =>
                 {
-                    writeBuildable(config, targetDir, projectName, exportNumber, buildUtil, logger);
+                    writeBuildable(webpackHelper, config, targetDir, projectName, exportNumber, buildUtil, logger);
                 });
             }
         });
@@ -135,14 +135,15 @@ export default (config, patchJson, logger = console) =>
         },
         "dependencies": ["assets", "files"]
     };
-    if (config.overrides?.patch) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.patch);
-    if (config.overrides?.all) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.all);
+    if (config.overrides?.patch) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.patch);
+    if (config.overrides?.all) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.all);
 
     return buildConfig;
 };
 
 /**
  *
+ * @param {import("./webpack.helper.js").default} webpackHelper
  * @param {import("./webpack.config").CablesWebpackConfig} config
  * @param {String} targetDir
  * @param {String} projectName
@@ -150,7 +151,7 @@ export default (config, patchJson, logger = console) =>
  * @param {BuildUtil} buildUtil
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} logger
  */
-function writeBuildable(config, targetDir, projectName, exportNumber, buildUtil, logger)
+function writeBuildable(webpackHelper, config, targetDir, projectName, exportNumber, buildUtil, logger)
 {
     const coreFile = config.options?.coreFile;
     if (!coreFile) throw new Error("buildable patch exports need options.coreFile");
@@ -160,7 +161,7 @@ function writeBuildable(config, targetDir, projectName, exportNumber, buildUtil,
 
     let libs = [];
     let coreLibs = [];
-    CablesWebpackHelper.getOps().forEach((op) =>
+    webpackHelper.getOps().forEach((op) =>
     {
         const opJson = jsonfile.readFileSync(path.join(op.dir, op.name + ".json"));
         if (opJson.libs) libs = libs.concat(opJson.libs);
@@ -169,18 +170,17 @@ function writeBuildable(config, targetDir, projectName, exportNumber, buildUtil,
     libs = [...new Set(libs)];
     coreLibs = [...new Set(coreLibs)];
 
-    const libsDir = config.options?.libsDir ? path.resolve(config.options.libsDir) : path.join(CablesWebpackHelper.getDevDir(config), "shared", "libs");
     for (const lib of libs)
     {
-        const sourceFile = path.join(libsDir, lib);
-        if (!fs.existsSync(sourceFile))
+        const libFile = webpackHelper.getLibFile(config, lib);
+        if (!fs.existsSync(libFile.file))
         {
-            logger.warn("lib " + lib + " not found in " + libsDir);
+            logger.warn("lib " + lib + " not found: " + libFile.file);
             continue;
         }
-        const targetFile = path.join(buildDir, "libs", lib);
+        const targetFile = path.join(buildDir, "libs", libFile.name);
         fs.mkdirSync(path.dirname(targetFile), { "recursive": true });
-        fs.copyFileSync(sourceFile, targetFile);
+        fs.copyFileSync(libFile.file, targetFile);
     }
 
     if (coreLibs.length > 0)
@@ -190,7 +190,7 @@ function writeBuildable(config, targetDir, projectName, exportNumber, buildUtil,
         fs.mkdirSync(path.join(buildDir, "corelibs"), { "recursive": true });
         for (const coreLib of coreLibs)
         {
-            const sourceFile = path.join(path.resolve(corelibsDir), coreLib + ".js");
+            const sourceFile = webpackHelper.getFileInside(corelibsDir, coreLib + ".js");
             if (!fs.existsSync(sourceFile)) throw new Error("corelib " + coreLib + " not found in " + corelibsDir);
             fs.copyFileSync(sourceFile, path.join(buildDir, "corelibs", coreLib + ".js"));
         }

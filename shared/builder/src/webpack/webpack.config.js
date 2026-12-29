@@ -39,11 +39,15 @@ import BuildUtil from "../build_util.js";
  * @property {Object<String, String>} [opDirs] folders of known ops by op name, used before opsDirs are searched
  * @property {String[]} [providedOpsDirs]
  * @property {Boolean} [buildable=false]
+ * @property {Boolean} [ignoreMissingOps=false]
+ * @property {String} [htmlTemplate]
  * @property {String} [coreFile]
  * @property {String} [coreDir]
  * @property {String} [libsDir]
  * @property {String} [corelibsDir]
+ * @property {String} [assetDir]
  * @property {String} [assetLibraryDir]
+ * @property {String[]} [allowedAssetDirs]
  * @property {String} [devDir]
  */
 
@@ -93,9 +97,10 @@ import BuildUtil from "../build_util.js";
 /**
  * @param {CablesWebpackConfig} config
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
+ * @param {CablesWebpackHelper} [webpackHelper] builds can run in parallel, so every build has its own helper
  * @returns {Object[]}
  */
-export const cablesBuildConfig = (config, logger = console) =>
+export const cablesBuildConfig = (config, logger = console, webpackHelper = new CablesWebpackHelper()) =>
 {
     if (!config.options) config.options = {};
     const options = {};
@@ -185,27 +190,27 @@ export const cablesBuildConfig = (config, logger = console) =>
     }
     fs.mkdirSync(outputDir, { "recursive": true });
 
-    CablesWebpackHelper.collectOps(config, patchJson);
-    CablesWebpackHelper.prepareAssets(config, patchJson);
-    CablesWebpackHelper.prepareOpIds(config, patchJson);
+    webpackHelper.collectOps(config, patchJson);
+    webpackHelper.prepareAssets(config, patchJson);
+    webpackHelper.prepareOpIds(config, patchJson);
 
     if (buildType === BuildUtil.BUILD_TYPE_PATCH)
     {
         const patchConfigs = [
-            webpackAssetsConfig(config, patchJson, logger),
-            webpackPatchFilesConfig(config, patchJson, logger),
-            webpackPatchConfig(config, patchJson, logger)
+            webpackAssetsConfig(webpackHelper, config, patchJson, logger),
+            webpackPatchFilesConfig(webpackHelper, config, patchJson, logger),
+            webpackPatchConfig(webpackHelper, config, patchJson, logger)
         ];
         patchConfigs.forEach((buildConfig) => { if (!buildConfig.hasOwnProperty("stats")) buildConfig.stats = statsPresets[logLevel]; });
         return patchConfigs;
     }
 
-    const coreConfig = webpackConfigCore(config, patchJson, logger);
-    const opsConfig = webpackOpsConfig(config, patchJson, logger);
-    const depsConfigs = webpackOpDependenciesConfig(config, patchJson, logger);
-    const assetsConfig = webpackAssetsConfig(config, patchJson, logger);
-    const filesConfig = webpackPatchFilesConfig(config, patchJson, logger);
-    const jsonConfig = webpackPatchJsonConfig(config, patchJson, logger);
+    const coreConfig = webpackConfigCore(webpackHelper, config, patchJson, logger);
+    const opsConfig = webpackOpsConfig(webpackHelper, config, patchJson, logger);
+    const depsConfigs = webpackOpDependenciesConfig(webpackHelper, config, patchJson, logger);
+    const assetsConfig = webpackAssetsConfig(webpackHelper, config, patchJson, logger);
+    const filesConfig = webpackPatchFilesConfig(webpackHelper, config, patchJson, logger);
+    const jsonConfig = webpackPatchJsonConfig(webpackHelper, config, patchJson, logger);
 
     /** @type {String[]} */
     const depsConfigNames = [];
@@ -214,9 +219,9 @@ export const cablesBuildConfig = (config, logger = console) =>
         depsConfigNames.push(depsConfig.name);
     });
 
-    const combineConfig = webpackCombineConfig(config, patchJson, logger, depsConfigNames);
-    const minifyConfig = webpackMinifyConfig(config, patchJson, logger);
-    const htmlConfig = webpackHtmlConfig(config, patchJson, logger);
+    const combineConfig = webpackCombineConfig(webpackHelper, config, patchJson, logger, depsConfigNames);
+    const minifyConfig = webpackMinifyConfig(webpackHelper, config, patchJson, logger);
+    const htmlConfig = webpackHtmlConfig(webpackHelper, config, patchJson, logger);
 
     const buildConfigs = [
         coreConfig,
@@ -229,10 +234,10 @@ export const cablesBuildConfig = (config, logger = console) =>
         minifyConfig,
         htmlConfig
     ];
-    if (buildType === BuildUtil.BUILD_TYPE_HEADLESS) buildConfigs.push(webpackHeadlessConfig(config, patchJson, logger));
-    if (buildType === BuildUtil.BUILD_TYPE_OGRAF) buildConfigs.push(webpackOgrafConfig(config, patchJson, logger));
+    if (buildType === BuildUtil.BUILD_TYPE_HEADLESS) buildConfigs.push(webpackHeadlessConfig(webpackHelper, config, patchJson, logger));
+    if (buildType === BuildUtil.BUILD_TYPE_OGRAF) buildConfigs.push(webpackOgrafConfig(webpackHelper, config, patchJson, logger));
     // op code and subpatch attachments depend on the options and the op names, a change of these invalidates the cache
-    const cacheVersion = crypto.createHash("md5").update(JSON.stringify({ "options": config.options || {}, "ops": CablesWebpackHelper.getOpLookupIds() })).digest("hex");
+    const cacheVersion = crypto.createHash("md5").update(JSON.stringify({ "options": config.options || {}, "ops": webpackHelper.getOpLookupIds() })).digest("hex");
     buildConfigs.forEach((buildConfig) =>
     {
         if (!buildConfig.hasOwnProperty("stats")) buildConfig.stats = statsPresets[logLevel];
@@ -255,14 +260,15 @@ export const cablesBuildConfig = (config, logger = console) =>
  *
  * @param {CablesWebpackConfig} config
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
- * @returns {Promise<{timings: {name: String, ms: Number}[]}>} duration of the setup and of each webpack step
+ * @returns {Promise<{timings: {name: String, ms: Number}[], assets: {from: String, to: String}[], missingOps: String[], warnings: String[]}>}
  */
 export function build(config, logger = console)
 {
     return new Promise((resolve, reject) =>
     {
         const setupStart = Date.now();
-        const buildConfigs = cablesBuildConfig(config, logger);
+        const webpackHelper = new CablesWebpackHelper();
+        const buildConfigs = cablesBuildConfig(config, logger, webpackHelper);
         const timings = [{ "name": "setup", "ms": Date.now() - setupStart }];
         const compiler = webpack(buildConfigs);
         compiler.run((err, stats) =>
@@ -281,7 +287,7 @@ export function build(config, logger = console)
                     timings.push({ "name": stepStats[i].compilation.name, "ms": stepStats[i].endTime - stepStats[i].startTime });
                 }
                 logger.debug("build timings", JSON.stringify(timings));
-                resolve({ "timings": timings });
+                resolve({ "timings": timings, ...webpackHelper.getBuildInfo() });
             });
         });
     });

@@ -2,20 +2,20 @@ import path from "path";
 import fs from "fs";
 import uglify from "uglify-js";
 import jsonfile from "jsonfile";
-import CablesWebpackHelper from "./webpack.helper.js";
 
 /**
+ * @param {import("./webpack.helper.js").default} webpackHelper
  * @param {import("./webpack.config").CablesWebpackConfig} config
  * @param {Object} patchJson
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
  */
-export default (config, patchJson, logger = console) =>
+export default (webpackHelper, config, patchJson, logger = console) =>
 {
     if (!logger) logger = console;
 
     const patchFile = config.entry;
 
-    const targetDir = CablesWebpackHelper.getJsDir(config);
+    const targetDir = webpackHelper.getJsDir(config);
     const buildMode = config.mode || "production";
     const doMinify = config.options?.hasOwnProperty("minify") ? config.options.minify : true;
     const sourceMap = config.options?.hasOwnProperty("sourcemaps") ? config.options.sourcemaps : false;
@@ -32,7 +32,7 @@ export default (config, patchJson, logger = console) =>
                     if (doMinify)
                     {
                         // ops and built corelibs are minified by webpack, already built files are read from their source and written minified, like on the web
-                        const depFiles = CablesWebpackHelper.getCopiedJsFiles();
+                        const depFiles = webpackHelper.getCopiedJsFiles();
                         for (let i = 0; i < depFiles.length; i++)
                         {
                             const file = depFiles[i].target;
@@ -69,7 +69,7 @@ export default (config, patchJson, logger = console) =>
                             logger.debug("minified", file);
                         }
 
-                        const jsonFileName = CablesWebpackHelper.getJsonFileName(config);
+                        const jsonFileName = webpackHelper.getJsonFileName(config);
                         if (!combineJs)
                         {
                             const json = await jsonfile.readFile(path.resolve(targetDir, jsonFileName));
@@ -80,7 +80,7 @@ export default (config, patchJson, logger = console) =>
                 });
             }
         },
-        CablesWebpackHelper.removeEmptyChunk()
+        webpackHelper.removeEmptyChunk()
     ];
 
     if (config.plugins?.minify) plugins = plugins.concat(config.plugins.minify);
@@ -104,8 +104,8 @@ export default (config, patchJson, logger = console) =>
         },
         "dependencies": ["core", "patchjson"]
     };
-    if (config.overrides?.minify) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.minify);
-    if (config.overrides?.all) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.all);
+    if (config.overrides?.minify) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.minify);
+    if (config.overrides?.all) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.all);
 
     return buildConfig;
 };

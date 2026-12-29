@@ -6,7 +6,7 @@ import TerserPlugin from "terser-webpack-plugin";
 import sanitizeFileName from "sanitize-filename";
 import BuildUtil from "../build_util.js";
 
-class CablesWebpackHelper
+export default class CablesWebpackHelper
 {
 
     constructor()
@@ -23,6 +23,87 @@ class CablesWebpackHelper
         this._assets = { "replacements": {}, "files": [], "warnings": [] };
         this._opIdReplacements = {};
         this._ops = [];
+    }
+
+    /**
+     * @param {String} dir
+     * @param {String} file
+     * @returns {Boolean}
+     */
+    isPathInside(dir, file)
+    {
+        const relative = path.relative(path.resolve(dir), path.resolve(file));
+        return relative !== ".." && !relative.startsWith(".." + path.sep) && !path.isAbsolute(relative);
+    }
+
+    /**
+     * @param {String} dir
+     * @param {String} fileName
+     * @returns {String}
+     */
+    getFileInside(dir, fileName)
+    {
+        const file = path.resolve(dir, fileName);
+        if (!this.isPathInside(dir, file)) throw new Error("file outside of its folder: " + fileName);
+        return file;
+    }
+
+    /**
+     * @param {import("./webpack.config").CablesWebpackConfig} config
+     * @returns {String}
+     */
+    getAssetSourceDir(config)
+    {
+        if (config.options?.assetDir) return path.resolve(config.options.assetDir);
+        return path.join(path.resolve(path.dirname(config.entry)), "assets");
+    }
+
+    /**
+     * @param {import("./webpack.config").CablesWebpackConfig} config
+     * @returns {String}
+     */
+    getAssetLibraryDir(config)
+    {
+        if (config.options?.assetLibraryDir) return path.resolve(config.options.assetLibraryDir);
+        return path.join(this.getAssetSourceDir(config), "library");
+    }
+
+    /**
+     * @param {import("./webpack.config").CablesWebpackConfig} config
+     * @param {String} file
+     * @returns {Boolean}
+     */
+    isAllowedAsset(config, file)
+    {
+        const allowedDirs = config.options?.allowedAssetDirs;
+        return !allowedDirs || allowedDirs.some((dir) => { return this.isPathInside(dir, file); });
+    }
+
+    /**
+     * @param {import("./webpack.config").CablesWebpackConfig} config
+     * @param {String} lib
+     * @returns {{name: String, file: String}} name is relative to the js folder of the export
+     */
+    getLibFile(config, lib)
+    {
+        const libsDir = config.options?.libsDir ? path.resolve(config.options.libsDir) : path.join(this.getDevDir(config), "shared", "libs");
+        if (!lib.startsWith("/assets/") || !lib.endsWith(".js")) return { "name": lib, "file": this.getFileInside(libsDir, lib) };
+
+        const name = lib.substring(1);
+        // buildable exports have uploaded libs in their libs folder
+        const buildableFile = this.getFileInside(libsDir, name);
+        if (fs.existsSync(buildableFile)) return { "name": name, "file": buildableFile };
+
+        let assetDir = this.getAssetSourceDir(config);
+        let assetName = lib.substring("/assets/".length);
+        if (assetName.startsWith("library/"))
+        {
+            assetDir = this.getAssetLibraryDir(config);
+            assetName = assetName.substring("library/".length);
+        }
+        const file = this.getFileInside(assetDir, assetName);
+        if (!this.isAllowedAsset(config, file)) throw new Error("file outside of its folder: " + lib);
+        return { "name": name, "file": file };
     }
 
     /**
@@ -230,7 +311,8 @@ class CablesWebpackHelper
         };
         addOps(patchJson);
 
-        if (missing.length > 0) throw new Error("ops not found in " + opsDirs.join(", ") + ":\n\n    - " + missing.join("\n    - ") + "\n");
+        this._missingOps = missing;
+        if (missing.length > 0 && !config.options?.ignoreMissingOps) throw new Error("ops not found in " + opsDirs.join(", ") + ":\n\n    - " + missing.join("\n    - ") + "\n");
         this._ops = ops;
     }
 
@@ -342,7 +424,7 @@ class CablesWebpackHelper
      */
     prepareAssets(config, patchJson)
     {
-        const sourceDir = path.join(path.resolve(path.dirname(config.entry)), "assets");
+        const sourceDir = this.getAssetSourceDir(config);
         const assetPath = this.getAssetPath(config);
 
         /** @type {Object<String, String>} */
@@ -358,7 +440,7 @@ class CablesWebpackHelper
         const names = [];
 
         const projectDir = path.resolve(path.dirname(config.entry));
-        const libraryDir = config.options?.assetLibraryDir ? path.resolve(config.options.assetLibraryDir) : path.join(sourceDir, "library");
+        const libraryDir = this.getAssetLibraryDir(config);
         const keepPaths = config.options?.type === BuildUtil.BUILD_TYPE_PATCH;
 
         /** @type {Object<String, String>} */
@@ -390,9 +472,10 @@ class CablesWebpackHelper
             if (asset && asset.file.startsWith("library/"))
             {
                 source = path.join(libraryDir, asset.file.substring("library/".length));
+                if (!this.isPathInside(libraryDir, source)) source = null;
                 name = keepPaths ? asset.file : asset.name;
             }
-            else if (asset && fs.existsSync(path.join(sourceDir, asset.file)))
+            else if (asset && this.isPathInside(sourceDir, path.join(sourceDir, asset.file)) && fs.existsSync(path.join(sourceDir, asset.file)))
             {
                 source = path.join(sourceDir, asset.file);
                 name = keepPaths ? asset.file : asset.name;
@@ -410,7 +493,7 @@ class CablesWebpackHelper
                 }
             }
 
-            if (!source || !fs.existsSync(source))
+            if (!source || !this.isAllowedAsset(config, source) || !fs.existsSync(source))
             {
                 const isRemote = /^[a-z][a-z0-9+.-]*:\/\//i.test(value) && !value.startsWith("file:");
                 if (!isRemote && value !== "0") warnings.push("asset used in patch is missing: " + value);
@@ -539,6 +622,22 @@ class CablesWebpackHelper
     }
 
     /**
+     * @param {{from: String, to: String}[]} files
+     */
+    setExportedAssets(files)
+    {
+        this._exportedAssets = files;
+    }
+
+    /**
+     * @returns {{assets: {from: String, to: String}[], missingOps: String[], warnings: String[]}}
+     */
+    getBuildInfo()
+    {
+        return { "assets": this._exportedAssets, "missingOps": this._missingOps, "warnings": this.getAssetWarnings() };
+    }
+
+    /**
      * copies an already built file into the export, with minify on js files are written by the minify step instead, like on the web
      *
      * @param {import("./webpack.config").CablesWebpackConfig} config
@@ -552,6 +651,7 @@ class CablesWebpackHelper
         const minify = config.options?.hasOwnProperty("minify") ? config.options.minify : true;
         if (!minify || !target.endsWith(".js"))
         {
+            fs.mkdirSync(path.dirname(target), { "recursive": true });
             fs.copyFileSync(source, target);
             return;
         }
@@ -678,5 +778,3 @@ class CablesWebpackHelper
     }
 
 }
-
-export default new CablesWebpackHelper();

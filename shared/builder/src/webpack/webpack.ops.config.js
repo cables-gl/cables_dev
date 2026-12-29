@@ -2,21 +2,21 @@ import path from "path";
 import fs from "fs";
 import webpack from "webpack";
 import { fileURLToPath } from "url";
-import CablesWebpackHelper from "./webpack.helper.js";
 import BuildUtil from "../build_util.js";
 
 /**
+ * @param {import("./webpack.helper.js").default} webpackHelper
  * @param {import("./webpack.config").CablesWebpackConfig} config
  * @param {Object} patchJson
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
  */
-export default (config, patchJson, logger = console) =>
+export default (webpackHelper, config, patchJson, logger = console) =>
 {
     if (!logger) logger = console;
     const buildUtil = new BuildUtil(logger);
     logger.info("assembling ops");
 
-    const targetDir = CablesWebpackHelper.getJsDir(config);
+    const targetDir = webpackHelper.getJsDir(config);
     const buildMode = config.mode || "production";
     const combineJs = config.options?.hasOwnProperty("combinejs") ? config.options.combinejs : true;
     const minifyGlsl = config.options?.hasOwnProperty("minifyglsl") ? config.options.minifyglsl : true;
@@ -26,7 +26,7 @@ export default (config, patchJson, logger = console) =>
 
     const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-    const usedOps = CablesWebpackHelper.getOps();
+    const usedOps = webpackHelper.getOps();
     const opNames = usedOps.map((op) => { return op.name; });
     const opFiles = usedOps.map((op) => { return path.join(op.dir, op.name + ".js"); });
 
@@ -90,7 +90,7 @@ export default (config, patchJson, logger = console) =>
                     const asset = compilation.getAsset("ops.js");
                     if (!asset) return;
                     let source = asset.source;
-                    [CablesWebpackHelper.getAssetReplacements(), CablesWebpackHelper.getOpIdReplacements()].forEach((replacements) =>
+                    [webpackHelper.getAssetReplacements(), webpackHelper.getOpIdReplacements()].forEach((replacements) =>
                     {
                         const keys = Object.keys(replacements).sort((a, b) => { return b.length - a.length; });
                         if (keys.length === 0) return;
@@ -130,17 +130,34 @@ export default (config, patchJson, logger = console) =>
             "concatenateModules": true,
             "usedExports": true,
             "minimize": minify,
-            "minimizer": CablesWebpackHelper.getMinimizer()
+            "minimizer": webpackHelper.getMinimizer()
         },
         "module": {
             "rules": [
                 { "sideEffects": false },
                 {
                     "test": /\.js/,
+                    "parser": {
+                        "amd": false,
+                        "browserify": false,
+                        "commonjs": false,
+                        "harmony": false,
+                        "import": false,
+                        "importMeta": false,
+                        "node": false,
+                        "requireContext": false,
+                        "requireEnsure": false,
+                        "requireInclude": false,
+                        "requireJs": false,
+                        "system": false,
+                        "url": false,
+                        "worker": false
+                    },
                     "use": {
                         "loader": path.resolve(path.join(__dirname, "./webpack.op.loader.js")),
                         "options": {
-                            "minifyGlsl": minifyGlsl
+                            "minifyGlsl": minifyGlsl,
+                            "webpackHelper": webpackHelper
                         }
                     }
                 },
@@ -153,8 +170,8 @@ export default (config, patchJson, logger = console) =>
         "plugins": plugins
     };
 
-    if (config.overrides?.ops) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.ops);
-    if (config.overrides?.all) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.all);
+    if (config.overrides?.ops) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.ops);
+    if (config.overrides?.all) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.all);
 
     return buildConfig;
 };

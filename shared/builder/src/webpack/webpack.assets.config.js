@@ -1,36 +1,38 @@
 import fs from "fs";
 import path from "path";
 import webpack from "webpack";
-import CablesWebpackHelper from "./webpack.helper.js";
 import BuildUtil from "../build_util.js";
 
 /**
+ * @param {import("./webpack.helper.js").default} webpackHelper
  * @param {import("./webpack.config").CablesWebpackConfig} config
  * @param {Object} patchJson
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
  */
-export default (config, patchJson, logger = console) =>
+export default (webpackHelper, config, patchJson, logger = console) =>
 {
     if (!logger) logger = console;
     logger.info("assembling assets");
 
     const patchFile = config.entry;
-    const sourceDir = path.join(path.resolve(path.dirname(patchFile)), "assets");
-    const targetDir = CablesWebpackHelper.getAssetDir(config);
+    const sourceDir = webpackHelper.getAssetSourceDir(config);
+    const targetDir = webpackHelper.getAssetDir(config);
     const buildMode = config.mode || "production";
     const minify = config.options?.hasOwnProperty("minify") ? config.options?.minify : true;
     const assetsMode = config.options?.assets || "auto";
 
-    const warnings = CablesWebpackHelper.getAssetWarnings();
+    const warnings = webpackHelper.getAssetWarnings();
 
     /** @type {{from: String, to: String}[]} */
     let patterns = [];
-    if (assetsMode !== "none") patterns = [...CablesWebpackHelper.getAssetFiles()];
+    if (assetsMode !== "none") patterns = [...webpackHelper.getAssetFiles()];
     if (fs.existsSync(sourceDir) && assetsMode === "all")
     {
         const usedSources = patterns.map((pattern) => { return pattern.from; });
         const usedNames = patterns.map((pattern) => { return pattern.to; });
         let relativeFiles = config.options?.assetFiles;
+        // assetDir can contain the files of other patches
+        if (!relativeFiles && config.options?.assetDir) throw new Error("options.assetDir with all assets needs options.assetFiles");
         if (!relativeFiles) relativeFiles = fs.readdirSync(sourceDir, { "recursive": true });
         const allFiles = [];
         relativeFiles.forEach((relativeFile) =>
@@ -55,8 +57,10 @@ export default (config, patchJson, logger = console) =>
         });
     }
 
+    webpackHelper.setExportedAssets(patterns);
+
     /** @type {Object[]} */
-    let plugins = [CablesWebpackHelper.removeEmptyChunk()];
+    let plugins = [webpackHelper.removeEmptyChunk()];
     if (patterns.length > 0)
     {
         fs.mkdirSync(targetDir, { "recursive": true });
@@ -113,7 +117,7 @@ export default (config, patchJson, logger = console) =>
         },
         "optimization": {
             "minimize": minify,
-            "minimizer": CablesWebpackHelper.getMinimizer()
+            "minimizer": webpackHelper.getMinimizer()
         },
         "module": {
             "rules": [
@@ -125,8 +129,8 @@ export default (config, patchJson, logger = console) =>
         }
     };
 
-    if (config.overrides?.assets) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.assets);
-    if (config.overrides?.all) buildConfig = CablesWebpackHelper.mergeConfig(buildConfig, config.overrides.all);
+    if (config.overrides?.assets) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.assets);
+    if (config.overrides?.all) buildConfig = webpackHelper.mergeConfig(buildConfig, config.overrides.all);
 
     return buildConfig;
 };

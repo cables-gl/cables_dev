@@ -1,30 +1,29 @@
 import path from "path";
 import jsonfile from "jsonfile";
 import fs from "fs";
-import CablesWebpackHelper from "./webpack.helper.js";
 
 /**
+ * @param {import("./webpack.helper.js").default} webpackHelper
  * @param {import("./webpack.config").CablesWebpackConfig} config
  * @param {Object} patchJson
  * @param {{"log": Function, "error": Function, "warn": Function, "info": Function, "debug": Function}} [logger]
  */
-export default (config, patchJson, logger = null) =>
+export default (webpackHelper, config, patchJson, logger = null) =>
 {
     if (!logger) logger = console;
     logger.info("assembling dependencies");
 
-    const targetDir = CablesWebpackHelper.getJsDir(config);
+    const targetDir = webpackHelper.getJsDir(config);
     const buildMode = config.mode || "production";
     const minify = config.options?.hasOwnProperty("minify") ? config.options?.minify : true;
 
     fs.mkdirSync(targetDir, { "recursive": true });
 
     // only look for checkouts when libs are not given as folders
-    let libsDir = config.options?.libsDir ? path.resolve(config.options.libsDir) : null;
     const corelibsDir = config.options?.corelibsDir ? path.resolve(config.options.corelibsDir) : null;
 
     // collect opdependencies
-    const opJsonFiles = CablesWebpackHelper.getOps().map((op) => { return path.join(op.dir, op.name + ".json"); });
+    const opJsonFiles = webpackHelper.getOps().map((op) => { return path.join(op.dir, op.name + ".json"); });
 
     let coreLibs = [];
     opJsonFiles.forEach((file) =>
@@ -34,11 +33,10 @@ export default (config, patchJson, logger = null) =>
         {
             opJson.libs.forEach((lib) =>
             {
-                if (!libsDir) libsDir = path.join(CablesWebpackHelper.getDevDir(config), "shared", "libs");
-                const sourceFile = path.resolve(libsDir, lib);
-                const targetFile = path.resolve(targetDir, lib);
-                CablesWebpackHelper.copyJsFile(config, sourceFile, targetFile);
-                CablesWebpackHelper.addOpDependency(lib);
+                const libFile = webpackHelper.getLibFile(config, lib);
+                const targetFile = webpackHelper.getFileInside(targetDir, libFile.name);
+                webpackHelper.copyJsFile(config, libFile.file, targetFile);
+                webpackHelper.addOpDependency(libFile.name);
             });
         }
         if (opJson.dependencies)
@@ -52,10 +50,10 @@ export default (config, patchJson, logger = null) =>
                     const isRemote = /^https?:\/\//i.test(dependency.src);
                     if (!isRemote)
                     {
-                        const sourceFile = path.resolve(path.dirname(file), dependency.src);
-                        const targetFile = path.resolve(targetDir, dependency.src);
-                        CablesWebpackHelper.copyJsFile(config, sourceFile, targetFile, dependency.type === "module");
-                        CablesWebpackHelper.addOpDependency(path.basename(dependency.src), dependency.type, dependency.export);
+                        const sourceFile = webpackHelper.getFileInside(path.dirname(file), dependency.src);
+                        const targetFile = webpackHelper.getFileInside(targetDir, dependency.src);
+                        webpackHelper.copyJsFile(config, sourceFile, targetFile, dependency.type === "module");
+                        webpackHelper.addOpDependency(path.basename(dependency.src), dependency.type, dependency.export);
                     }
                 }
             }
@@ -63,7 +61,7 @@ export default (config, patchJson, logger = null) =>
         if (opJson.coreLibs)
         {
             coreLibs = coreLibs.concat(opJson.coreLibs);
-            CablesWebpackHelper.addCoreLibs(coreLibs);
+            webpackHelper.addCoreLibs(coreLibs);
         }
     });
 
@@ -75,13 +73,13 @@ export default (config, patchJson, logger = null) =>
     {
         coreLibs.forEach((namespace) =>
         {
-            const sourceFile = path.join(corelibsDir, namespace + ".js");
+            const sourceFile = webpackHelper.getFileInside(corelibsDir, namespace + ".js");
             if (!fs.existsSync(sourceFile)) throw new Error("corelib " + namespace + " not found in " + corelibsDir);
-            CablesWebpackHelper.copyJsFile(config, sourceFile, path.join(targetDir, namespace + ".js"));
+            webpackHelper.copyJsFile(config, sourceFile, path.join(targetDir, namespace + ".js"));
         });
         return [];
     }
-    const __coreDir = CablesWebpackHelper.getCoreDir(config);
+    const __coreDir = webpackHelper.getCoreDir(config);
 
     // corelibs build
     const getEntryFile = function (arr, namespace)
@@ -170,7 +168,7 @@ export default (config, patchJson, logger = null) =>
             "concatenateModules": true,
             "usedExports": true,
             "minimize": minify,
-            "minimizer": CablesWebpackHelper.getMinimizer()
+            "minimizer": webpackHelper.getMinimizer()
         },
         "module": {
             "rules": [
@@ -198,8 +196,8 @@ export default (config, patchJson, logger = null) =>
         }
     };
 
-    if (config.overrides?.dependencies) defaultConfig = CablesWebpackHelper.mergeConfig(defaultConfig, config.overrides.dependencies);
-    if (config.overrides?.all) defaultConfig = CablesWebpackHelper.mergeConfig(defaultConfig, config.overrides.all);
+    if (config.overrides?.dependencies) defaultConfig = webpackHelper.mergeConfig(defaultConfig, config.overrides.dependencies);
+    if (config.overrides?.all) defaultConfig = webpackHelper.mergeConfig(defaultConfig, config.overrides.all);
 
     return [defaultConfig];
 };
