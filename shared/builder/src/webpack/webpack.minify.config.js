@@ -38,6 +38,7 @@ export default (webpackHelper, config, patchJson, logger = console) =>
                             const file = depFiles[i].target;
                             const sourceFile = depFiles[i].source;
                             const toMinify = fs.readFileSync(sourceFile, "utf8");
+                            fs.mkdirSync(path.dirname(file), { "recursive": true });
 
                             // an existing map (core) is passed on, so the new map still points to the sources
                             let sourceMapOptions = false;
