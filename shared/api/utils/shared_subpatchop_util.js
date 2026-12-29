@@ -70,7 +70,7 @@ export default class SharedSubPatchOpUtil extends SharedUtil
         return opsInSubPatches;
     }
 
-    _getOpsUsedInSubPatch(subPatch, currentOp = null)
+    _getOpsUsedInSubPatch(subPatch, currentOp = null, usedOpsById = {})
     {
         let opsInSubPatch = [];
         if (!subPatch) return [];
@@ -91,8 +91,13 @@ export default class SharedSubPatchOpUtil extends SharedUtil
 
                     if (!currentOp || (currentOp.opId !== subPatchOp.opId))
                     {
-                        const attachmentOps = this._opsUtil.getSubPatchOpAttachment(this._opsUtil.getOpNameById(subPatchOp.opId));
-                        const usedOps = this._getOpsUsedInSubPatch(attachmentOps, subPatchOp);
+                        let usedOps = usedOpsById[subPatchOp.opId];
+                        if (!usedOps)
+                        {
+                            const attachmentOps = this._opsUtil.getSubPatchOpAttachment(this._opsUtil.getOpNameById(subPatchOp.opId));
+                            usedOps = this._getOpsUsedInSubPatch(attachmentOps, subPatchOp, usedOpsById);
+                            usedOpsById[subPatchOp.opId] = usedOps;
+                        }
                         for (let i = 0; i < usedOps.length; i++) opsInSubPatch.push(usedOps[i]);
                     }
                     else

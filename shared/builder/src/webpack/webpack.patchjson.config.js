@@ -46,6 +46,7 @@ export default (webpackHelper, config, patchJson, logger = console) =>
                                 else if (port.display === "file" && replacements.hasOwnProperty(port.value)) port.value = replacements[port.value];
                             });
                         });
+                        exportable.export = webpackHelper.getExportInfo(patchJson, config.options?.type || "html");
                         exportable = JSON.stringify(exportable, null, minify ? 0 : 4);
                         compilation.emitAsset(
                             jsonFileName,

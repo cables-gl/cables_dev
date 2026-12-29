@@ -314,6 +314,21 @@ export default class CablesWebpackHelper
         this._missingOps = missing;
         if (missing.length > 0 && !config.options?.ignoreMissingOps) throw new Error("ops not found in " + opsDirs.join(", ") + ":\n\n    - " + missing.join("\n    - ") + "\n");
         this._ops = ops;
+
+        this._dependencyOps = [];
+        ops.forEach((op) =>
+        {
+            const opJson = readOpJson(op.name);
+            if (!opJson || !opJson.dependencies) return;
+            opJson.dependencies.filter((dep) => { return dep.type === "op" && dep.src; }).forEach((dep) =>
+            {
+                const opName = dep.src.startsWith("Ops.") ? dep.src : findOpNameById(dep.src);
+                const dependencyJson = opName ? readOpJson(opName) : null;
+                if (!dependencyJson) return;
+                if (ops.concat(this._dependencyOps).some((usedOp) => { return usedOp.name === opName; })) return;
+                this._dependencyOps.push({ "name": opName, "id": dependencyJson.id, "dir": findOpDir(opName) });
+            });
+        });
     }
 
     /**
@@ -324,6 +339,16 @@ export default class CablesWebpackHelper
     getOps()
     {
         return this._ops;
+    }
+
+    /**
+     * ops that are not in the patch, but other ops depend on them
+     *
+     * @returns {{name: String, id: String, dir: String}[]}
+     */
+    getDependencyOps()
+    {
+        return this._dependencyOps;
     }
 
     /**
@@ -383,6 +408,22 @@ export default class CablesWebpackHelper
 
     /**
      * @param {Object} patchJson
+     * @param {String} service
+     * @returns {{time: String, service: String, exportNumber: Number}}
+     */
+    getExportInfo(patchJson, service)
+    {
+        const now = new Date();
+        const pad = (num) => { return String(num).padStart(2, "0"); };
+        return {
+            "time": now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) + " " + pad(now.getHours()) + ":" + pad(now.getMinutes()),
+            "service": service,
+            "exportNumber": patchJson.exports || patchJson.export?.exportNumber || 0
+        };
+    }
+
+    /**
+     * @param {Object} patchJson
      * @returns {String}
      */
     getExportName(patchJson)
@@ -425,8 +466,6 @@ export default class CablesWebpackHelper
     prepareAssets(config, patchJson)
     {
         const sourceDir = this.getAssetSourceDir(config);
-        const assetPath = this.getAssetPath(config);
-
         /** @type {Object<String, String>} */
         const replacements = {};
 
@@ -442,6 +481,12 @@ export default class CablesWebpackHelper
         const projectDir = path.resolve(path.dirname(config.entry));
         const libraryDir = this.getAssetLibraryDir(config);
         const keepPaths = config.options?.type === BuildUtil.BUILD_TYPE_PATCH;
+        const getExportValue = (name) =>
+        {
+            // same values as the web export
+            const prefix = keepPaths && !name.startsWith("library/") ? "./" : "";
+            return prefix + this.getAssetPath(config) + name;
+        };
 
         /** @type {Object<String, String>} */
         const namesBySource = {};
@@ -502,7 +547,7 @@ export default class CablesWebpackHelper
 
             if (namesBySource.hasOwnProperty(source))
             {
-                replacements[value] = assetPath + namesBySource[source];
+                replacements[value] = getExportValue(namesBySource[source]);
                 return;
             }
             // different files with the same name get a number
@@ -514,7 +559,7 @@ export default class CablesWebpackHelper
             }
             names.push(uniqueName);
             namesBySource[source] = uniqueName;
-            replacements[value] = assetPath + uniqueName;
+            replacements[value] = getExportValue(uniqueName);
             files.push({ "from": source, "to": uniqueName });
         };
 

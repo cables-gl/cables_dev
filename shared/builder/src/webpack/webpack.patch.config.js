@@ -25,7 +25,8 @@ export default (webpackHelper, config, patchJson, logger = console) =>
 
     const exportNumber = patchJson.exports || patchJson.export?.exportNumber || 0;
     const projectName = webpackHelper.getExportName(patchJson);
-    const cablesFileName = projectName + ".cables";
+    let cablesFileName = projectName + ".cables";
+    if (config.options?.jsonfilename) cablesFileName = path.parse(webpackHelper.getJsonFileName(config)).name + ".cables";
 
     const keepInExport = ["_id", "ops", "shortId", "name", "ui"];
     const exportJson = {};
@@ -42,22 +43,14 @@ export default (webpackHelper, config, patchJson, logger = console) =>
             else if (port.display === "file" && replacements.hasOwnProperty(port.value)) port.value = replacements[port.value];
         });
     });
-    const now = new Date();
-    const pad = (num) => { return String(num).padStart(2, "0"); };
-    // same format as the web export
-    const exportTime = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) + " " + pad(now.getHours()) + ":" + pad(now.getMinutes());
-    exportJson.export = {
-        "time": exportTime,
-        "service": "patch",
-        "exportNumber": exportNumber
-    };
+    exportJson.export = webpackHelper.getExportInfo(patchJson, "patch");
 
     // ops from provided dirs (core, extensions) are only needed to build again, buildable exports bring them in build/ops/
     const buildable = !!config.options?.buildable;
     const providedDirs = (config.options?.providedOpsDirs || []).map((dir) => { return path.join(path.resolve(dir), path.sep); });
     const copiedOps = [];
     const providedOps = [];
-    webpackHelper.getOps().forEach((op) =>
+    webpackHelper.getOps().concat(webpackHelper.getDependencyOps()).forEach((op) =>
     {
         const isProvided = providedDirs.some((dir) => { return path.join(op.dir, path.sep).startsWith(dir); });
         if (isProvided) providedOps.push(op);

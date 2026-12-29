@@ -23,13 +23,16 @@ export default (webpackHelper, config, patchJson, logger = null) =>
     const corelibsDir = config.options?.corelibsDir ? path.resolve(config.options.corelibsDir) : null;
 
     // collect opdependencies
-    const opJsonFiles = webpackHelper.getOps().map((op) => { return path.join(op.dir, op.name + ".json"); });
+    const usedOps = webpackHelper.getOps();
+    const allOps = usedOps.concat(webpackHelper.getDependencyOps());
 
     let coreLibs = [];
-    opJsonFiles.forEach((file) =>
+    allOps.forEach((op) =>
     {
+        const file = path.join(op.dir, op.name + ".json");
         const opJson = jsonfile.readFileSync(file);
-        if (opJson.libs)
+        const isUsed = usedOps.includes(op);
+        if (isUsed && opJson.libs)
         {
             opJson.libs.forEach((lib) =>
             {
@@ -48,7 +51,11 @@ export default (webpackHelper, config, patchJson, logger = null) =>
                 if (validTypes.includes(dependency.type))
                 {
                     const isRemote = /^https?:\/\//i.test(dependency.src);
-                    if (!isRemote)
+                    if (isRemote)
+                    {
+                        webpackHelper.addOpDependency(dependency.src, dependency.type, dependency.export);
+                    }
+                    else
                     {
                         const sourceFile = webpackHelper.getFileInside(path.dirname(file), dependency.src);
                         const targetFile = webpackHelper.getFileInside(targetDir, dependency.src);
@@ -58,7 +65,7 @@ export default (webpackHelper, config, patchJson, logger = null) =>
                 }
             }
         }
-        if (opJson.coreLibs)
+        if (isUsed && opJson.coreLibs)
         {
             coreLibs = coreLibs.concat(opJson.coreLibs);
             webpackHelper.addCoreLibs(coreLibs);

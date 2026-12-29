@@ -57,6 +57,21 @@ export default (webpackHelper, config, patchJson, logger = console) =>
         });
     }
 
+    if (config.options?.type === BuildUtil.BUILD_TYPE_PATCH)
+    {
+        webpackHelper.getOps().forEach((op) =>
+        {
+            const opJson = JSON.parse(fs.readFileSync(path.join(op.dir, op.name + ".json"), "utf8"));
+            (opJson.libs || []).forEach((lib) =>
+            {
+                if (!lib.startsWith("/assets/") || !lib.endsWith(".js")) return;
+                const from = webpackHelper.getLibFile(config, lib).file;
+                const to = lib.substring("/assets/".length);
+                if (!fs.existsSync(from) || patterns.some((pattern) => { return pattern.to === to; })) return;
+                patterns.push({ "from": from, "to": to });
+            });
+        });
+    }
     webpackHelper.setExportedAssets(patterns);
 
     /** @type {Object[]} */

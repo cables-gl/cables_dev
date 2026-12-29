@@ -35,7 +35,8 @@ export default (webpackHelper, config, patchJson, logger = console) =>
     const manifestLibs = [];
     libs.forEach((lib) => { manifestLibs.push({ "src": jsPath + webpackHelper.getLibFile(config, lib).name, "type": "commonjs" }); });
     webpackHelper.getCoreLibs().forEach((coreLib) => { manifestLibs.push({ "src": jsPath + coreLib + ".js", "type": "commonjs" }); });
-    opDocs.forEach((opDoc) =>
+    const dependencyOpDocs = webpackHelper.getDependencyOps().map((op) => { return jsonfile.readFileSync(path.join(op.dir, op.name + ".json")); });
+    opDocs.concat(dependencyOpDocs).forEach((opDoc) =>
     {
         if (!opDoc.dependencies) return;
         opDoc.dependencies.filter((dep) => { return dep.type && dep.type !== "npm" && dep.type !== "op"; }).forEach((dep) =>

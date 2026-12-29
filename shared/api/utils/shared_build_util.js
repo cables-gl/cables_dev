@@ -36,22 +36,6 @@ export default class SharedBuildUtil extends BuildUtil
     {
         return path.join(this._cables.getSourcePath(), "../../shared/builder");
     }
-
-    /**
-     * @returns {String}
-     */
-    getBuildableWebpackConfigFile()
-    {
-        return path.join(this.getBuilderDir(), BuildUtil.BUILDABLE_WEBPACK_CONFIG_TEMPLATE);
-    }
-
-    /**
-     * @returns {String}
-     */
-    getHeadlessRunnerFile()
-    {
-        return path.join(this.getBuilderDir(), BuildUtil.HEADLESS_RUNNER);
-    }
 }
 
 new SharedBuildUtil(utilProvider);
