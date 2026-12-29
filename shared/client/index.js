@@ -1,3 +1,4 @@
+/// <reference path="./api_types.js" />
 import ele from "./src/ele.js";
 import helper from "./src/helper.js";
 import Events from "./src/eventtarget.js";
