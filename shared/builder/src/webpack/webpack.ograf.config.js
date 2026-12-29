@@ -76,7 +76,7 @@ export default (config, patchJson, logger = console) =>
         "name": patchJson.name || "cables patch",
         "description": "made with cables",
         "main": "cables.ograf.js",
-        "schema": { "type": "object", "properties": properties },
+        "schema": { "type": "object", "properties": sortedProperties },
         "customActions": customActions,
         "supportsRealTime": true,
         "supportsNonRealTime": true
