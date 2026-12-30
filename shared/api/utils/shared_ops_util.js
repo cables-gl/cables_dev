@@ -1475,8 +1475,12 @@ export default class SharedOpsUtil extends SharedUtil
      */
     getUserNamespace(user)
     {
-        let username = user || "";
-        if (typeof username !== "string")
+        let username = "";
+        if (typeof user === "string")
+        {
+            username = user;
+        }
+        else if (user)
         {
             username = user.usernameLowercase || this._helperUtil.sanitizeUsername(user.username);
         }
