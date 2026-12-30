@@ -52,8 +52,8 @@
  * @property {Date} [updated]
  * @property {String} username
  * @property {String} usernameLowercase
- * @property {Boolean} isAdmin
- * @property {Boolean} isStaff
+ * @property {Boolean} [isAdmin]
+ * @property {Boolean} [isStaff]
  * @property {Boolean} [isHelper]
  * @property {String} [avatar]
  * @property {String} [profile_bio]
@@ -66,7 +66,7 @@
  * @property {String} [profile_instagram]
  * @property {String} [profile_country]
  * @property {String} [profile_city]
- * @property {String} [profile_theme]
+ * @property {"dark"|"light"} [profile_theme]
  * @property {String} [password]
  * @property {String} [email]
  * @property {Date} [lastLogin]
@@ -95,6 +95,7 @@
  * @property {Number} [diskspaceMb]
  * @property {Object} [geo]
  * @property {Array} [recent]
+ * @property {Number} [captchaTime]
  */
 
 /**
@@ -114,7 +115,7 @@
  * @property {Array} ops
  * @property {string} userId
  * @property {string} userName
- * @property {string} sizeMb
+ * @property {Number} sizeMb
  * @property {Number} numOps
  * @property {boolean} processing
  */
@@ -126,15 +127,15 @@
  * @property {Date} [updated]
  * @property {String} name
  * @property {String} fileName
- * @property {Number} size
+ * @property {Number} [size]
  * @property {String} suffix
  * @property {String} type
  * @property {String} userId
  * @property {String} projectId
- * @property {String} referenceTo
- * @property {String} referenceType
- * @property {String} inProjectId
- * @property {String} inOpId
+ * @property {String} [referenceTo]
+ * @property {String} [referenceType]
+ * @property {String|null} [inProjectId]
+ * @property {String|null} [inOpId]
  * @property {Boolean} isLibraryFile
  * @property {String} cachebuster
  */
@@ -178,9 +179,10 @@
  * @property {String} summary
  * @property {String} description
  * @property {Number} sortPosition
- * @property {String} thumbnailProject
+ * @property {Project} [thumbnailProject]
  * @property {String} visibility
  * @property {User} creator
+ * @property {User} [owner]
  * @property {Array} members
  * @property {Array} membersReadOnly
  * @property {Array} projects
@@ -228,7 +230,7 @@
  * @property {String} title
  * @property {String} description
  * @property {String} comment
- * @property {Array<String>} action
+ * @property {Array<String>} actions
  * @property {String} resolution
  */
 
@@ -385,6 +387,7 @@
  * @property {Date} [updated]
  * @property {User} user
  * @property {String} key
+ * @property {Role} [role]
  */
 
 /**
@@ -484,7 +487,8 @@
  * @property {String} redeemToken
  * @property {Number} challengeExpires
  * @property {Object} signupData
- * @property {Date} solved
+ * @property {Date} [solved]
+ * @property {Number|null} [solvedSeconds]
  */
 
 /**
