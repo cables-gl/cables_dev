@@ -54,6 +54,7 @@ export default class SharedOpsUtil extends SharedUtil
         this.OP_PORT_TYPE_STRING = 5;
 
         this.FXHASH_OP_NAME = "Ops.Extension.FxHash.FxHash";
+        this.OGRAF_OP_NAME = "Ops.Team.OGraf.OGraf";
 
         this.SUBPATCH_ATTACHMENT_NAME = "att_subpatch_json";
         this.SUBPATCH_ATTACHMENT_PORTS = "att_ports.json";

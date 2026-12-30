@@ -22,6 +22,7 @@ import { UtilProvider } from "../utils/util_provider.js";
  * @property {String} [logLevel="debug"]
  * @property {Boolean} [incrementExportCount=true]
  * @property {Boolean} [buildable=false]
+ * @property {Boolean|String} [ograf=false]
  * @property {Boolean} [addOpCodeAll=false]
  * @property {String} [zipFileName]
  *
@@ -59,6 +60,7 @@ export default class SharedExportService extends SharedUtil
         this.options.flat = exportOptions.flat;
         this.options.minify = exportOptions.hasOwnProperty("minify") ? (exportOptions.minify === true || exportOptions.minify === "true") : true;
         this.options.sourcemaps = exportOptions.sourcemaps;
+        this.options.ograf = exportOptions.ograf === true || exportOptions.ograf === "true";
         this.options.handleAssets = exportOptions.assets || "auto";
         this.options.minifyGlsl = exportOptions.hasOwnProperty("minifyGlsl") ? (exportOptions.minifyGlsl === true || exportOptions.minifyGlsl === "true") : true;
         this.options.incrementExportCount = exportOptions.hasOwnProperty("incrementExportCount") ? exportOptions.incrementExportCount : true;
